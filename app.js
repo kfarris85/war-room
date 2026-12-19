@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s??'').replac
 const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-football','&groups=80&limit=300'],nba:['NBA','basketball/nba'],cbb:['College basketball','basketball/mens-college-basketball','&groups=50&limit=400'],nhl:['NHL','hockey/nhl'],epl:['Premier League','soccer/eng.1'],mls:['MLS','soccer/usa.1']};
 const HEAD={nfl:'nfl',nba:'nba',nhl:'nhl',cfb:'college-football',cbb:'mens-college-basketball'}, API='https://site.api.espn.com/apis/site/v2/sports/', SNAP=MR.snap||null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const S={day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},miss:{},y:0};
+const S={day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},miss:{},got:{},y:0};
 const DASH=/[?&]from=dash\b/.test(location.search);  // opened from a game card on the dashboard: Back goes there
 const NOODDS=ls.get('mgc_noodds')==='1';            // the dashboard's "no odds" switch also hides them here
 const get=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
@@ -22,9 +22,13 @@ function norm(l,e){const c=e.competitions[0],st=(c.status||e.status),ty=st.type|
   return{lg:l,id:e.id,t:e.date,st:ty.state||'pre',det:ty.shortDetail||ty.detail||'',h:tm('home'),a:tm('away'),sp:o.spread??null,tot:o.overUnder??null,neu:!!c.neutralSite,ven:c.venue&&c.venue.fullName,city:c.venue&&c.venue.address&&[c.venue.address.city,c.venue.address.state].filter(Boolean).join(', '),tv:((c.broadcasts||[])[0]||{names:[]}).names.join(', ')||null,ttl:((c.notes||[])[0]||{}).headline||null}}
 /* one missed request isn't ESPN being down: ask twice, remember which leagues missed, and retry soon */
 const get2=async u=>{try{return await get(u)}catch(e){if(e.name==='AbortError')throw e;await new Promise(r=>setTimeout(r,1200));return get(u)}};
+/* a stalled signal shouldn't leave the page empty: after 4 s the saved schedule goes up, and the live scores replace it when they land */
+async function board(l,day){const k=l+day,had=S.got[k];delete S.got[k];if(had&&Date.now()-had.at<15000)return had.j;
+  let late=false;const live=get2(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));live.then(j=>{if(late){S.got[k]={j,at:Date.now()};last=0}},()=>{});
+  return Promise.race([live,new Promise((_,no)=>setTimeout(()=>{late=true;no(Error('slow'))},4000))])}
 async function loadDay(day){const sl=(await slate()).games, out=[], miss=[];
   await Promise.all(Object.keys(LG).map(async l=>{let g=null;const back=sl.filter(x=>x.lg===l&&dayOf(x.t)===day);
-    if(!SNAP)try{const j=await get2(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){miss.push(l);const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
+    if(!SNAP)try{const j=await board(l,day);g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){miss.push(l);const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
     if(!g)g=back.map(x=>({lg:l,id:x.id,t:x.t,st:x.st,det:'',h:{id:x.h,sc:x.hs??null},a:{id:x.a,sc:x.as??null},sp:x.sp,tot:x.tot,neu:!!x.neu}));
     for(const x of g){const m=sl.find(y=>y.lg===l&&(y.id===x.id||(dayOf(y.t)===day&&[y.h,y.a].sort().join()===[x.h.id,x.a.id].sort().join())));if(m){const f=m.h!==x.h.id;if(m.p!=null){x.p=f?100-m.p-(m.dr||0):m.p;x.dr=m.dr}if(m.proj)x.proj=f?[...m.proj].reverse():m.proj;x.sp??=m.sp==null?null:f?-m.sp:m.sp;x.tot??=m.tot}}
     out.push(...g)}));
