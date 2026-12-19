@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s??'').replac
 const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-football','&groups=80&limit=300'],nba:['NBA','basketball/nba'],cbb:['College basketball','basketball/mens-college-basketball','&groups=50&limit=400'],nhl:['NHL','hockey/nhl'],epl:['Premier League','soccer/eng.1'],mls:['MLS','soccer/usa.1']};
 const HEAD={nfl:'nfl',nba:'nba',nhl:'nhl',cfb:'college-football',cbb:'mens-college-basketball'}, API='https://site.api.espn.com/apis/site/v2/sports/', SNAP=MR.snap||null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const S={day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},y:0};
+const S={day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},miss:{},y:0};
 const DASH=/[?&]from=dash\b/.test(location.search);  // opened from a game card on the dashboard: Back goes there
 const NOODDS=ls.get('mgc_noodds')==='1';            // the dashboard's "no odds" switch also hides them here
 const get=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
@@ -20,13 +20,15 @@ function norm(l,e){const c=e.competitions[0],st=(c.status||e.status),ty=st.type|
   const tm=w=>{const x=c.competitors.find(q=>q.homeAway===w)||{},t=x.team||{},r=(x.records||[]).find(q=>q.type==='total'||q.name==='overall')||(x.records||[])[0];
     return{id:String(t.id||''),abbr:t.abbreviation,name:t.displayName,short:t.shortDisplayName||t.name,color:t.color,alt:t.alternateColor,logo:t.logo,rec:r&&r.summary,rank:x.curatedRank&&x.curatedRank.current<26?x.curatedRank.current:null,sc:num(x.score)}};
   return{lg:l,id:e.id,t:e.date,st:ty.state||'pre',det:ty.shortDetail||ty.detail||'',h:tm('home'),a:tm('away'),sp:o.spread??null,tot:o.overUnder??null,neu:!!c.neutralSite,ven:c.venue&&c.venue.fullName,city:c.venue&&c.venue.address&&[c.venue.address.city,c.venue.address.state].filter(Boolean).join(', '),tv:((c.broadcasts||[])[0]||{names:[]}).names.join(', ')||null,ttl:((c.notes||[])[0]||{}).headline||null}}
-async function loadDay(day){const sl=(await slate()).games, out=[];
+/* one missed request isn't ESPN being down: ask twice, remember which leagues missed, and retry soon */
+const get2=async u=>{try{return await get(u)}catch(e){if(e.name==='AbortError')throw e;await new Promise(r=>setTimeout(r,1200));return get(u)}};
+async function loadDay(day){const sl=(await slate()).games, out=[], miss=[];
   await Promise.all(Object.keys(LG).map(async l=>{let g=null;const back=sl.filter(x=>x.lg===l&&dayOf(x.t)===day);
-    if(!SNAP)try{const j=await get(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){S.espnDown=true;const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
+    if(!SNAP)try{const j=await get2(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){miss.push(l);const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
     if(!g)g=back.map(x=>({lg:l,id:x.id,t:x.t,st:x.st,det:'',h:{id:x.h,sc:x.hs??null},a:{id:x.a,sc:x.as??null},sp:x.sp,tot:x.tot,neu:!!x.neu}));
     for(const x of g){const m=sl.find(y=>y.lg===l&&(y.id===x.id||(dayOf(y.t)===day&&[y.h,y.a].sort().join()===[x.h.id,x.a.id].sort().join())));if(m){const f=m.h!==x.h.id;if(m.p!=null){x.p=f?100-m.p-(m.dr||0):m.p;x.dr=m.dr}if(m.proj)x.proj=f?[...m.proj].reverse():m.proj;x.sp??=m.sp==null?null:f?-m.sp:m.sp;x.tot??=m.tot}}
     out.push(...g)}));
-  S.ev[day]=out;return out}
+  S.ev[day]=out;S.miss[day]=miss;return out}
 const team=(g,w)=>{const t=(S.D[g.lg]&&S.D[g.lg].teams[g[w].id])||{},e=g[w];return{...t,...Object.fromEntries(Object.entries(e).filter(([,v])=>v!=null)),rec:e.rec||(t.form&&t.form.rec.all)||t.rec||'',color:e.color||t.color,alt:e.alt||t.alt,short:t.short||e.short||e.abbr||'TBD',name:t.name||e.name||'TBD',abbr:e.abbr||t.abbr||'TBD',has:!!t.m}};
 
 /* ---------- color: keep both teams readable on this surface and clearly different from each other */
@@ -57,6 +59,8 @@ function tally(E,A,H){const n=E.u.length,ev=n-E.a-E.h;if(E.a===n||E.h===n)return
   const[w,l,x,y]=E.a>E.h?[A,H,E.a,E.h]:[H,A,E.h,E.a];return`${cap(the(w))} lead${S._pro&&pl(w)?'':'s'} ${x} ${x>1?'areas':'area'}${y?`, ${l.short} ${y}`:''}${ev?`${y?', and':','} ${ev} ${ev>1?'are':'is'} even`:''}`}
 
 /* ---------- schedule page */
+function missed(){const m=S.miss[S.day]||[],n=m.map(l=>LG[l][0]);if(!m.length)return'';if(navigator.onLine===false)return'You\u2019re offline, so these are saved scores.';
+  return m.length===Object.keys(LG).length?'Couldn\u2019t reach ESPN just now, usually a weak signal, so these are saved. Trying again.':`${n.length>2?n.length+' leagues\u2019':n.join(' and ')} scores didn\u2019t load just now. Trying again.`}
 function status(g){if(g.st==='in')return`<b class="live">${esc(g.det||'Live')}</b>`;if(g.st==='post')return`<b>${esc(g.det||'Final')}</b>`;return`<b>${clock(g.t)}</b>`}
 function card(g){const A=team(g,'a'),H=team(g,'h'),E=edges(g),sc=g.st!=='pre'&&g.a.sc!=null,row=(t,o,r)=>`<div class="tm ${g.st==='post'&&sc&&t.sc<o.sc?'lost':''}">${logo(t)}<div><strong>${t.rank?t.rank+' ':''}${esc(t.short)}</strong><small>${esc(t.rec)}${t.power?`${t.rec?', ':''}power ${ORD(t.power[1])}`:''}</small></div><span class="sc">${sc?t.sc:''}</span></div>`;
   let say='';if(E){S._pro=/nfl|nba|nhl/.test(g.lg);const big=[...E.u].sort((x,y)=>Math.abs(y.d)-Math.abs(x.d))[0],bt=big.d>0?H:A;say=`<div class="foot">${Math.abs(E.tot)<EVEN[g.lg]?'Dead even overall':`<b>${esc((E.tot>0?H:A).abbr)} by ${amt(E.tot,E.D)}</b> overall`}. Biggest gap: ${esc(low(big.label))}, <b>${esc(bt.abbr)} ${amt(big.d,E.D).split(' ')[0]}</b></div>`}
@@ -74,7 +78,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   app.innerHTML=`<main class="wrap"><header class="top"><h1>War Room</h1><button class="tbtn" data-go="#/how">How it works</button>${SNAP?'':`<button class="tbtn" data-theme aria-label="Switch light or dark">${dark()?'Light':'Dark'}</button>`}</header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
-  ${body}<p class="note" style="padding:28px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:S.espnDown?'ESPN isn\u2019t answering, so this is the saved schedule without live scores.':''} Statistical info, not betting advice.</p></main>`;
+  ${body}<p class="note" style="padding:28px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
   const p=$('.day[aria-pressed=true]');if(p)p.parentNode.scrollLeft=p.offsetLeft-70}
 
 /* ---------- matchup page */
@@ -208,7 +212,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(route().id||route(
 const tip=$('#tip');function tipOn(el){tip.textContent=el.dataset.tip;tip.hidden=false;const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-8<4?r.bottom+8:r.top-h-8)+'px'}function tipOff(){tip.hidden=true}
 for(const v of['pointerover','focusin','click'])document.addEventListener(v,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');t?tipOn(t):tipOff()});addEventListener('scroll',tipOff,{passive:true});
 /* live scores: every 30 s while something is on, every 5 min otherwise */
-let last=Date.now();setInterval(async()=>{if(SNAP||document.hidden)return;const ev=S.ev[S.day]||[],liv=ev.some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(new Date(g.t)-Date.now())<9e5));if(Date.now()-last<(liv?3e4:3e5))return;last=Date.now();S.espnDown=false;await loadDay(S.day);const r=route();if(r.how)return;const op=[...document.querySelectorAll('.unit')].map(x=>x.open),y=scrollY;if(r.id){const g=findG(r);if(g){matchup(g,r.tab);document.querySelectorAll('.unit').forEach((x,i)=>x.open=op[i])}}else schedule();scrollTo(0,y)},5000);
+let last=Date.now();addEventListener('online',()=>{last=0});setInterval(async()=>{if(SNAP||document.hidden)return;const ev=S.ev[S.day]||[],liv=ev.some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(new Date(g.t)-Date.now())<9e5));if(Date.now()-last<((S.miss[S.day]||[]).length?1e4:liv?3e4:3e5))return;last=Date.now();await loadDay(S.day);const r=route();if(r.how)return;const op=[...document.querySelectorAll('.unit')].map(x=>x.open),y=scrollY;if(r.id){const g=findG(r);if(g){matchup(g,r.tab);document.querySelectorAll('.unit').forEach((x,i)=>x.open=op[i])}}else schedule();scrollTo(0,y)},5000);
 {const t=(DASH&&(ls.get('mgc_theme')||'dark'))||ls.get('mr_theme');if(t)document.documentElement.dataset.theme=t}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
 if(!SNAP&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
