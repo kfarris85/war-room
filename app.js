@@ -5,6 +5,7 @@ const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-f
 const HEAD={nfl:'nfl',nba:'nba',nhl:'nhl',cfb:'college-football',cbb:'mens-college-basketball'}, API='https://site.api.espn.com/apis/site/v2/sports/', SNAP=MR.snap||null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const S={day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},y:0};
+const DASH=/[?&]from=dash\b/.test(location.search);  // opened from a game card on the dashboard: Back goes there
 const NOODDS=ls.get('mgc_noodds')==='1';            // the dashboard's "no odds" switch also hides them here
 const get=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const ET=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(d), dayOf=t=>t.length<11?t:ET(new Date(t)), today=()=>SNAP?SNAP.day:ET(new Date());
@@ -158,7 +159,7 @@ function matchup(g,tab){S._pro=/nfl|nba|nhl/.test(g.lg);const A=team(g,'a'),H=te
   const fx=[];if(!NOODDS&&g.sp!=null)fx.push(`Line <b>${g.sp===0?'Pick\u2019em':`${esc(g.sp<0?H.abbr:A.abbr)} \u2212${Math.abs(g.sp)}`}</b>`);if(!NOODDS&&g.tot)fx.push(`Total <b>${g.tot}</b>`);if(g.proj)fx.push(`Your model <b>${esc(A.abbr)} ${g.proj[0]}, ${esc(H.abbr)} ${g.proj[1]}</b>`);if(g.ven)fx.push(esc(g.ven)+(g.city?', '+esc(g.city):''));if(g.neu)fx.push('Neutral site');
   const ap=g.p!=null?100-g.p-(g.dr||0):null,win=ap!=null&&!NOODDS?`<div><div class="win"><span>${esc(A.abbr)} ${Math.round(ap)}%</span><span class="sh" role="img" aria-label="Win chance"><i style="flex:${ap}"></i>${g.dr?`<i class="dr" style="flex:${g.dr}" data-tip="Draw ${Math.round(g.dr)}%"></i>`:''}<i style="flex:${g.p}"></i></span><span>${Math.round(g.p)}% ${esc(H.abbr)}</span></div><p class="note">${g.st==='pre'?'Win chance':'Pregame win chance'} from your dashboard${g.dr?`, draw ${Math.round(g.dr)}%`:''}</p></div>`:'<div></div>';
   const pane={edges:paneEdge,clash:paneClash,players:panePlayers,coaches:paneCoach,form:paneForm}[tab](g,A,H,E);
-  app.innerHTML=`<main class="mu" style="${pair(A,H)}"><div class="mbar"><button class="back" data-back><svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 1 2 9l7 8"/></svg>All games</button><span class="mute">${LG[g.lg][0]}</span></div>
+  app.innerHTML=`<main class="mu" style="${pair(A,H)}"><div class="mbar"><button class="back" data-back><svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 1 2 9l7 8"/></svg>${DASH?'Dashboard':'All games'}</button><span class="mute">${LG[g.lg][0]}</span></div>
   <h1 class="hide">${esc(A.name)} at ${esc(H.name)}</h1><div class="hero">${side(A,'A')}${side(H,'H')}<div class="vs">${when}</div></div>
   <div class="wrap"><div class="facts">${win}<div class="fl">${fx.map(x=>`<span>${x}</span>`).join('')}</div></div>
   <div class="bar"><div class="tabs" role="tablist">${TABS.map(([k,n])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('')}</div></div><div class="pane" role="tabpanel">${pane}</div></div></main>`;
@@ -194,7 +195,7 @@ function moved(){tipOff();const r=route();render().then(()=>{if(r.id||r.how)scro
 addEventListener('hashchange',moved);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-box],[data-theme]');if(!b||b===document.documentElement)return;const d=b.dataset;
   if(d.go){if(!route().id)S.y=scrollY;nav(d.go)}
-  else if('back'in d){nav('#/'+S.day)}
+  else if('back'in d){if(DASH){history.length>1?history.back():location.assign('../dashboard/');return}nav('#/'+S.day)}
   else if(d.day){S.y=0;S.day=d.day;here()==='#/'+d.day?render():nav('#/'+d.day)}
   else if(d.lg){S.lg=d.lg;ls.set('mr_lg',d.lg);schedule()}
   else if(d.more){S.open[d.more]=1;const y=scrollY;schedule();scrollTo(0,y)}
@@ -208,7 +209,7 @@ const tip=$('#tip');function tipOn(el){tip.textContent=el.dataset.tip;tip.hidden
 for(const v of['pointerover','focusin','click'])document.addEventListener(v,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');t?tipOn(t):tipOff()});addEventListener('scroll',tipOff,{passive:true});
 /* live scores: every 30 s while something is on, every 5 min otherwise */
 let last=Date.now();setInterval(async()=>{if(SNAP||document.hidden)return;const ev=S.ev[S.day]||[],liv=ev.some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(new Date(g.t)-Date.now())<9e5));if(Date.now()-last<(liv?3e4:3e5))return;last=Date.now();S.espnDown=false;await loadDay(S.day);const r=route();if(r.how)return;const op=[...document.querySelectorAll('.unit')].map(x=>x.open),y=scrollY;if(r.id){const g=findG(r);if(g){matchup(g,r.tab);document.querySelectorAll('.unit').forEach((x,i)=>x.open=op[i])}}else schedule();scrollTo(0,y)},5000);
-{const t=ls.get('mr_theme');if(t)document.documentElement.dataset.theme=t}
+{const t=(DASH&&(ls.get('mgc_theme')||'dark'))||ls.get('mr_theme');if(t)document.documentElement.dataset.theme=t}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
 if(!SNAP&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();

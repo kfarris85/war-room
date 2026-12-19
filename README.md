@@ -44,3 +44,7 @@ python3 -m http.server 8000
 ```
 
 Statistical info, not betting advice.
+
+## Used by the dashboard
+
+`data/cards.json` is a small file (about 35 KB) with each team's power rank and area ratings. The Game Center's Matchup view draws its cards from it and links here with `?from=dash`, which turns the back button into "Dashboard".

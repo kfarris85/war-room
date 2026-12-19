@@ -513,9 +513,22 @@ def slate():
     lo, hi = str(TODAY - dt.timedelta(days=1)), str(TODAY + dt.timedelta(days=15)); out = sorted((g for g in G.values() if lo <= g['t'][:10] <= hi), key=lambda g: g['t'])
     json.dump(dict(updated=NOW.isoformat(timespec='seconds'), games=out), open(os.path.join(OUT, 'slate.json'), 'w'), separators=(',', ':')); log('slate:', len(out), dict(collections.Counter(g['lg'] for g in out)))
 
+# ------------------------------------------------------------------ one small file for the dashboard's Matchup cards
+EVEN = dict(nfl=.25, nba=.3, cbb=.4, cfb=.6, nhl=.03, epl=.06, mls=.06)   # same "too close to call" limits as app.js
+def cards():
+    out = {}
+    for l in PATH:
+        D = jl(os.path.join(OUT, l + '.json'))
+        if not D: continue
+        U = D['units']; T = {}
+        for i, t in D['teams'].items():
+            T[i] = [(t.get('power') or [None, None])[1], t.get('color'), t.get('alt'), [(t['u'].get(u['key']) or [None])[0] if isinstance(t['u'].get(u['key']), list) else None for u in U]]
+        out[l] = dict(edge=D['edge'], even=EVEN[l], u=[[u['ab'], u['label']] for u in U], t=T)
+    p = os.path.join(OUT, 'cards.json'); json.dump(clean(dict(updated=NOW.isoformat(timespec='seconds'), lg=out)), open(p + '.t', 'w'), separators=(',', ':'), allow_nan=False); os.replace(p + '.t', p); log('cards:', {l: len(x['t']) for l, x in out.items()}, os.path.getsize(p) // 1024, 'KB')
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); os.makedirs(PQ, exist_ok=True); bad = []
-    for f in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'epl', 'mls', 'slate'):
+    for f in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'epl', 'mls', 'slate', 'cards'):
         if ONLY and f not in ONLY: continue
         try: globals()[f]()
         except Exception: bad.append(f); log(f'!! {f} failed, old file kept'); traceback.print_exc(); HOCKEYISH[0] = False

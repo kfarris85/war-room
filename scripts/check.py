@@ -28,4 +28,6 @@ import numpy as np
 for l, k in (('nfl', 'QB.pass_yds'), ('nfl', 'WR.rec_yds'), ('nba', 'G.pts'), ('cbb', 'G.pts')):   # the schedule fix should nudge the raw ranks, not scramble them
     p, q = k.split('.'); R = dash(l + '_dvp.json')['teams']; P = [(t['vsp'][k], R[i][p][q]['rank']) for i, t in LG[l]['teams'].items() if k in (t.get('vsp') or {}) and i in R]
     c = float(np.corrcoef(np.array(P).T)[0, 1]) if len(P) > 5 else 0; ok(c > .5, f'{l} {k} toughness vs raw allowed ranks: correlation {c:.2f}')
+C = J(os.path.join(O, 'cards.json'))['lg']   # the dashboard reads this one
+ok(all(C[l]['t'][i][3] == [t['u'][u['key']][0] if isinstance(t['u'].get(u['key']), list) else None for u in LG[l]['units']] for l in LG for i, t in LG[l]['teams'].items()), 'cards.json matches the league files')
 sys.exit(f'{len(bad)} checks failed' if bad else 0)
