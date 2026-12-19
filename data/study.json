@@ -1,0 +1,154 @@
+{
+ "nfl": {
+  "games": 1421,
+  "seasons": [
+   2019,
+   2025
+  ],
+  "heldOut": 2025,
+  "heldOutGames": 208,
+  "winners": 0.606,
+  "homeTeam": 0.514,
+  "homeEdge": 1.56,
+  "typical": {
+   "pass.off": 1.2,
+   "pass.def": 0.72,
+   "rush.off": 0.87,
+   "rush.def": 0.82,
+   "sr.off": 1.13,
+   "sr.def": 0.43,
+   "expl.off": 0.6,
+   "expl.def": 0.7,
+   "d3.off": 0.75,
+   "d3.def": 0.21,
+   "rz.off": 0.21,
+   "rz.def": 0.37,
+   "sack.off": 0.64,
+   "sack.def": 0.07,
+   "to.off": 0.36,
+   "to.def": 0.69,
+   "st": 1.01
+  },
+  "perUnit": {
+   "pass.off": 14.928025210370713,
+   "pass.def": 18.056454311196816,
+   "rush.off": 25.072879353025304,
+   "rush.def": 41.50598186947539,
+   "sr.off": 36.69844687603009,
+   "sr.def": 23.814594798908246,
+   "expl.off": 63.987099327084685,
+   "expl.def": 122.62168460294394,
+   "d3.off": 23.273468219162638,
+   "d3.def": 16.893547419311037,
+   "rz.off": 11.85837581941149,
+   "rz.def": 21.979081395412255,
+   "sack.off": 45.400350735546766,
+   "sack.def": 15.017011764363847,
+   "to.off": 55.8636699543596,
+   "to.def": 94.31922313616028,
+   "st": 1.298828795409444
+  },
+  "shrink": {
+   "pass.off": 7.71,
+   "pass.def": 20.13,
+   "rush.off": 16.17,
+   "rush.def": 32.58,
+   "sr.off": 5.77,
+   "sr.def": 12.3,
+   "expl.off": 11.42,
+   "expl.def": 20.9,
+   "d3.off": 14.25,
+   "d3.def": 47.83,
+   "rz.off": 60.0,
+   "rz.def": 60.0,
+   "sack.off": 9.27,
+   "sack.def": 33.93,
+   "to.off": 60.0,
+   "to.def": 56.98
+  }
+ },
+ "nba": {
+  "games": 5368,
+  "seasons": [
+   2022,
+   2026
+  ],
+  "heldOut": 2026,
+  "heldOutGames": 1078,
+  "winners": 0.707,
+  "homeTeam": 0.552,
+  "homeEdge": 2.01,
+  "typical": {
+   "efg.off": 3.37,
+   "efg.def": 2.57,
+   "tov.off": 1.99,
+   "tov.def": 2.54,
+   "orb.off": 2.08,
+   "orb.def": 1.73,
+   "ftr.off": 0.5,
+   "ftr.def": 0.98
+  },
+  "perUnit": {
+   "efg.off": 189.85271947171552,
+   "efg.def": 205.31070214300615,
+   "tov.off": 182.95972135875536,
+   "tov.def": 175.4517078405536,
+   "orb.off": 64.45139681783425,
+   "orb.def": 137.90072694641984,
+   "ftr.off": 27.28440697898673,
+   "ftr.def": 52.7582056324407
+  },
+  "shrink": {
+   "efg.off": 20.02,
+   "efg.def": 29.65,
+   "tov.off": 17.61,
+   "tov.def": 9.59,
+   "orb.off": 9.18,
+   "orb.def": 34.24,
+   "ftr.off": 20.12,
+   "ftr.def": 19.47
+  }
+ },
+ "cbb": {
+  "games": 21508,
+  "seasons": [
+   2022,
+   2026
+  ],
+  "heldOut": 2026,
+  "heldOutGames": 4367,
+  "winners": 0.698,
+  "homeTeam": 0.612,
+  "homeEdge": 3.25,
+  "typical": {
+   "efg.off": 3.08,
+   "efg.def": 2.61,
+   "tov.off": 2.39,
+   "tov.def": 2.23,
+   "orb.off": 2.44,
+   "orb.def": 1.74,
+   "ftr.off": 0.95,
+   "ftr.def": 0.61
+  },
+  "perUnit": {
+   "efg.off": 107.97803135947716,
+   "efg.def": 117.02564900055648,
+   "tov.off": 119.1796585159455,
+   "tov.def": 86.02048808070347,
+   "orb.off": 55.420231160906525,
+   "orb.def": 65.24267617268795,
+   "ftr.off": 30.68764564094584,
+   "ftr.def": 18.07082629385668
+  },
+  "shrink": {
+   "efg.off": 8.31,
+   "efg.def": 11.86,
+   "tov.off": 6.27,
+   "tov.def": 5.59,
+   "orb.off": 5.17,
+   "orb.def": 9.06,
+   "ftr.off": 11.8,
+   "ftr.def": 10.5
+  }
+ }
+}

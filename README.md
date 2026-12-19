@@ -1,0 +1,45 @@
+# Matchup Room
+
+Today's games, and a full-screen comparison for each one: who is stronger on offense, defense, special teams and the rest, measured in points.
+
+Live: https://kfarris85.github.io/matchup-room/
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html`, `app.css`, `app.js` | The whole site. No build step. |
+| `sw.js` | Offline copy. Bump `CACHE` and the two `?v=` in `index.html` on every release. |
+| `scripts/build.py` | Writes `data/<league>.json` (stats, players, coaches, form, injuries) and `data/slate.json` (backup schedule). |
+| `scripts/engine.py` | Opponent adjustment and the turn-stats-into-points math. |
+| `scripts/study.py` | The test behind the weights. Run by hand once a season; writes `data/study.json`. |
+| `scripts/check.py` | Compares the output with your model records, CollegeBasketballData and Fox Sports. A failed check stops the deploy. |
+| `.github/workflows/site.yml` | Build, check, deploy. 4 times a day and on every push. No secrets. |
+
+## Where the numbers come from
+
+- Team and player stats: `kfarris85/dashboard/data`, nflverse, hoopR, cfbfastR.
+- Schedule, live scores, logos, coaches (except NFL): ESPN. NFL coaches come from the nflverse schedule file, 1999 on.
+- Win chance and projected score: your dashboard's `picks.json`.
+
+## How each league's edges are measured
+
+| League | Method |
+| --- | --- |
+| NFL, NBA, college basketball | Opponent-adjusted stats, weighted by how well they predicted past margins (`data/study.json`) |
+| College football | SP+ offense, defense and special teams, already in points |
+| NHL | MoneyPuck expected goals converted to goals per game. The small-sample discounts are judgment calls |
+| Premier League, MLS | Attack and defense ratings from your Dixon-Coles model |
+
+Edges use season numbers and do not know who is injured.
+
+## Run it locally
+
+```bash
+git clone --depth 1 https://github.com/kfarris85/dashboard _dash
+pip install numpy pandas pyarrow
+python3 scripts/build.py _dash _pq data && python3 scripts/check.py _dash data
+python3 -m http.server 8000
+```
+
+Statistical info, not betting advice.

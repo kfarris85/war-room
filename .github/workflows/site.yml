@@ -1,0 +1,65 @@
+name: Build and deploy
+# Rebuilds every team's numbers, checks them, and publishes the site. Nothing is committed: data goes straight to Pages,
+# so the repo stays small. Scores and schedules don't wait for this job; the page gets those from ESPN directly.
+on:
+  push:
+    branches: [main]
+  schedule:                       # UTC. After the dashboard's own data jobs: 8:12 AM, 11:12 AM, 3:12 PM, 6:12 PM CT (CST)
+    - cron: '12 0,14,17,21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.dep1.outputs.page_url || steps.dep2.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kfarris85/dashboard
+          path: _dash
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy pandas pyarrow
+      - name: Start from what is live now (keeps coaches, colors and results if a source is down)
+        run: |
+          for f in nfl cfb nba cbb nhl epl mls slate coaches results_nhl; do
+            curl -fsS -m 30 -o /tmp/x.json "https://kfarris85.github.io/matchup-room/data/$f.json" && python3 -c "import json;json.load(open('/tmp/x.json'))" && cp /tmp/x.json "data/$f.json" || true
+          done
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: python3 scripts/build.py _dash _pq data
+      - name: Check the numbers against other sources
+        run: python3 scripts/check.py _dash data
+      - run: mkdir _site && cp -r index.html app.css app.js sw.js manifest.webmanifest fonts icons data _site/ && touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: dep1
+        continue-on-error: true
+      - if: steps.dep1.outcome == 'failure'
+        run: sleep 30
+      - uses: actions/deploy-pages@v4
+        id: dep2
+        if: steps.dep1.outcome == 'failure'
+      - name: Report a league that failed to build (the site still went out with its last good numbers)
+        if: steps.build.outcome == 'failure'
+        run: exit 1
+      - name: Phone alert if this run failed
+        if: failure()
+        run: |
+          curl -s -m 20 -H "Title: Matchup Room build failed" -H "Priority: high" -H "Tags: warning" \
+            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

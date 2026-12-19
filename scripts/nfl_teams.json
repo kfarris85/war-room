@@ -1,0 +1,290 @@
+{
+"ARI": {
+"id": "22",
+"abbr": "ARI",
+"name": "Arizona Cardinals",
+"short": "Cardinals",
+"color": "97233f",
+"alt": "ffb612",
+"div": "NFC West"
+},
+"ATL": {
+"id": "1",
+"abbr": "ATL",
+"name": "Atlanta Falcons",
+"short": "Falcons",
+"color": "a71930",
+"alt": "000000",
+"div": "NFC South"
+},
+"BAL": {
+"id": "33",
+"abbr": "BAL",
+"name": "Baltimore Ravens",
+"short": "Ravens",
+"color": "241773",
+"alt": "9e7c0c",
+"div": "AFC North"
+},
+"BUF": {
+"id": "2",
+"abbr": "BUF",
+"name": "Buffalo Bills",
+"short": "Bills",
+"color": "00338d",
+"alt": "c60c30",
+"div": "AFC East"
+},
+"CAR": {
+"id": "29",
+"abbr": "CAR",
+"name": "Carolina Panthers",
+"short": "Panthers",
+"color": "0085ca",
+"alt": "101820",
+"div": "NFC South"
+},
+"CHI": {
+"id": "3",
+"abbr": "CHI",
+"name": "Chicago Bears",
+"short": "Bears",
+"color": "0b162a",
+"alt": "c83803",
+"div": "NFC North"
+},
+"CIN": {
+"id": "4",
+"abbr": "CIN",
+"name": "Cincinnati Bengals",
+"short": "Bengals",
+"color": "fb4f14",
+"alt": "000000",
+"div": "AFC North"
+},
+"CLE": {
+"id": "5",
+"abbr": "CLE",
+"name": "Cleveland Browns",
+"short": "Browns",
+"color": "472a08",
+"alt": "ff3c00",
+"div": "AFC North"
+},
+"DAL": {
+"id": "6",
+"abbr": "DAL",
+"name": "Dallas Cowboys",
+"short": "Cowboys",
+"color": "003594",
+"alt": "869397",
+"div": "NFC East"
+},
+"DEN": {
+"id": "7",
+"abbr": "DEN",
+"name": "Denver Broncos",
+"short": "Broncos",
+"color": "fb4f14",
+"alt": "002244",
+"div": "AFC West"
+},
+"DET": {
+"id": "8",
+"abbr": "DET",
+"name": "Detroit Lions",
+"short": "Lions",
+"color": "0076b6",
+"alt": "b0b7bc",
+"div": "NFC North"
+},
+"GB": {
+"id": "9",
+"abbr": "GB",
+"name": "Green Bay Packers",
+"short": "Packers",
+"color": "204e32",
+"alt": "ffb612",
+"div": "NFC North"
+},
+"HOU": {
+"id": "34",
+"abbr": "HOU",
+"name": "Houston Texans",
+"short": "Texans",
+"color": "03202f",
+"alt": "a71930",
+"div": "AFC South"
+},
+"IND": {
+"id": "11",
+"abbr": "IND",
+"name": "Indianapolis Colts",
+"short": "Colts",
+"color": "003b75",
+"alt": "a2aaad",
+"div": "AFC South"
+},
+"JAX": {
+"id": "30",
+"abbr": "JAX",
+"name": "Jacksonville Jaguars",
+"short": "Jaguars",
+"color": "007487",
+"alt": "d7a22a",
+"div": "AFC South"
+},
+"KC": {
+"id": "12",
+"abbr": "KC",
+"name": "Kansas City Chiefs",
+"short": "Chiefs",
+"color": "e31837",
+"alt": "ffb612",
+"div": "AFC West"
+},
+"LV": {
+"id": "13",
+"abbr": "LV",
+"name": "Las Vegas Raiders",
+"short": "Raiders",
+"color": "000000",
+"alt": "a5acaf",
+"div": "AFC West"
+},
+"LAC": {
+"id": "24",
+"abbr": "LAC",
+"name": "Los Angeles Chargers",
+"short": "Chargers",
+"color": "0080c6",
+"alt": "ffc20e",
+"div": "AFC West"
+},
+"LA": {
+"id": "14",
+"abbr": "LAR",
+"name": "Los Angeles Rams",
+"short": "Rams",
+"color": "003594",
+"alt": "ffa300",
+"div": "NFC West"
+},
+"MIA": {
+"id": "15",
+"abbr": "MIA",
+"name": "Miami Dolphins",
+"short": "Dolphins",
+"color": "008e97",
+"alt": "fc4c02",
+"div": "AFC East"
+},
+"MIN": {
+"id": "16",
+"abbr": "MIN",
+"name": "Minnesota Vikings",
+"short": "Vikings",
+"color": "4f2683",
+"alt": "ffc62f",
+"div": "NFC North"
+},
+"NE": {
+"id": "17",
+"abbr": "NE",
+"name": "New England Patriots",
+"short": "Patriots",
+"color": "002244",
+"alt": "c60c30",
+"div": "AFC East"
+},
+"NO": {
+"id": "18",
+"abbr": "NO",
+"name": "New Orleans Saints",
+"short": "Saints",
+"color": "9f8958",
+"alt": "101820",
+"div": "NFC South"
+},
+"NYG": {
+"id": "19",
+"abbr": "NYG",
+"name": "New York Giants",
+"short": "Giants",
+"color": "003c7f",
+"alt": "c9243f",
+"div": "NFC East"
+},
+"NYJ": {
+"id": "20",
+"abbr": "NYJ",
+"name": "New York Jets",
+"short": "Jets",
+"color": "115740",
+"alt": "ffffff",
+"div": "AFC East"
+},
+"PHI": {
+"id": "21",
+"abbr": "PHI",
+"name": "Philadelphia Eagles",
+"short": "Eagles",
+"color": "06424d",
+"alt": "a5acaf",
+"div": "NFC East"
+},
+"PIT": {
+"id": "23",
+"abbr": "PIT",
+"name": "Pittsburgh Steelers",
+"short": "Steelers",
+"color": "101820",
+"alt": "ffb612",
+"div": "AFC North"
+},
+"SF": {
+"id": "25",
+"abbr": "SF",
+"name": "San Francisco 49ers",
+"short": "49ers",
+"color": "aa0000",
+"alt": "b3995d",
+"div": "NFC West"
+},
+"SEA": {
+"id": "26",
+"abbr": "SEA",
+"name": "Seattle Seahawks",
+"short": "Seahawks",
+"color": "002244",
+"alt": "69be28",
+"div": "NFC West"
+},
+"TB": {
+"id": "27",
+"abbr": "TB",
+"name": "Tampa Bay Buccaneers",
+"short": "Buccaneers",
+"color": "bd1c36",
+"alt": "3e3a35",
+"div": "NFC South"
+},
+"TEN": {
+"id": "10",
+"abbr": "TEN",
+"name": "Tennessee Titans",
+"short": "Titans",
+"color": "4b92db",
+"alt": "002a5c",
+"div": "AFC South"
+},
+"WAS": {
+"id": "28",
+"abbr": "WSH",
+"name": "Washington Commanders",
+"short": "Commanders",
+"color": "5a1414",
+"alt": "ffb612",
+"div": "NFC East"
+}
+}

@@ -1,0 +1,258 @@
+{
+"7": {
+"abbr": "CAR",
+"name": "Carolina Hurricanes",
+"short": "Hurricanes",
+"color": "ce1126",
+"alt": "000000",
+"conf": "Metropolitan"
+},
+"1": {
+"abbr": "BOS",
+"name": "Boston Bruins",
+"short": "Bruins",
+"color": "231f20",
+"alt": "fdb71a",
+"conf": "Atlantic"
+},
+"13": {
+"abbr": "NYR",
+"name": "New York Rangers",
+"short": "Rangers",
+"color": "0056ae",
+"alt": "e51837",
+"conf": "Metropolitan"
+},
+"29": {
+"abbr": "CBJ",
+"name": "Columbus Blue Jackets",
+"short": "Blue Jackets",
+"color": "002d62",
+"alt": "e31937",
+"conf": "Metropolitan"
+},
+"21": {
+"abbr": "TOR",
+"name": "Toronto Maple Leafs",
+"short": "Maple Leafs",
+"color": "003e7e",
+"alt": "ffffff",
+"conf": "Atlantic"
+},
+"25": {
+"abbr": "ANA",
+"name": "Anaheim Ducks",
+"short": "Ducks",
+"color": "fc4c02",
+"alt": "000000",
+"conf": "Pacific"
+},
+"19": {
+"abbr": "STL",
+"name": "St. Louis Blues",
+"short": "Blues",
+"color": "0070b9",
+"alt": "fdb71a",
+"conf": "Central"
+},
+"20": {
+"abbr": "TB",
+"name": "Tampa Bay Lightning",
+"short": "Lightning",
+"color": "003e7e",
+"alt": "ffffff",
+"conf": "Atlantic"
+},
+"3": {
+"abbr": "CGY",
+"name": "Calgary Flames",
+"short": "Flames",
+"color": "dd1a32",
+"alt": "fdbf12",
+"conf": "Pacific"
+},
+"16": {
+"abbr": "PIT",
+"name": "Pittsburgh Penguins",
+"short": "Penguins",
+"color": "000000",
+"alt": "fdb71a",
+"conf": "Metropolitan"
+},
+"8": {
+"abbr": "LA",
+"name": "Los Angeles Kings",
+"short": "Kings",
+"color": "231f20",
+"alt": "a2aaad",
+"conf": "Pacific"
+},
+"23": {
+"abbr": "WSH",
+"name": "Washington Capitals",
+"short": "Capitals",
+"color": "d71830",
+"alt": "0b1f41",
+"conf": "Metropolitan"
+},
+"5": {
+"abbr": "DET",
+"name": "Detroit Red Wings",
+"short": "Red Wings",
+"color": "e30526",
+"alt": "ffffff",
+"conf": "Atlantic"
+},
+"124292": {
+"abbr": "SEA",
+"name": "Seattle Kraken",
+"short": "Kraken",
+"color": "000d33",
+"alt": "a3dce4",
+"conf": "Pacific"
+},
+"11": {
+"abbr": "NJ",
+"name": "New Jersey Devils",
+"short": "Devils",
+"color": "e30b2b",
+"alt": "000000",
+"conf": "Metropolitan"
+},
+"6": {
+"abbr": "EDM",
+"name": "Edmonton Oilers",
+"short": "Oilers",
+"color": "00205b",
+"alt": "ff4c00",
+"conf": "Pacific"
+},
+"9": {
+"abbr": "DAL",
+"name": "Dallas Stars",
+"short": "Stars",
+"color": "20864c",
+"alt": "000000",
+"conf": "Central"
+},
+"129764": {
+"abbr": "UTA",
+"name": "Utah Mammoth",
+"short": "Mammoth",
+"color": "010101",
+"alt": "7ab2e1",
+"conf": "Central"
+},
+"10": {
+"abbr": "MTL",
+"name": "Montreal Canadiens",
+"short": "Canadiens",
+"color": "c41230",
+"alt": "013a81",
+"conf": "Atlantic"
+},
+"30": {
+"abbr": "MIN",
+"name": "Minnesota Wild",
+"short": "Wild",
+"color": "124734",
+"alt": "ae122a",
+"conf": "Central"
+},
+"28": {
+"abbr": "WPG",
+"name": "Winnipeg Jets",
+"short": "Jets",
+"color": "002d62",
+"alt": "c41230",
+"conf": "Central"
+},
+"2": {
+"abbr": "BUF",
+"name": "Buffalo Sabres",
+"short": "Sabres",
+"color": "00468b",
+"alt": "fdb71a",
+"conf": "Atlantic"
+},
+"37": {
+"abbr": "VGK",
+"name": "Vegas Golden Knights",
+"short": "Golden Knights",
+"color": "344043",
+"alt": "b4975a",
+"conf": "Pacific"
+},
+"14": {
+"abbr": "OTT",
+"name": "Ottawa Senators",
+"short": "Senators",
+"color": "dd1a32",
+"alt": "b79257",
+"conf": "Atlantic"
+},
+"26": {
+"abbr": "FLA",
+"name": "Florida Panthers",
+"short": "Panthers",
+"color": "e51937",
+"alt": "002d62",
+"conf": "Atlantic"
+},
+"4": {
+"abbr": "CHI",
+"name": "Chicago Blackhawks",
+"short": "Blackhawks",
+"color": "e31937",
+"alt": "000000",
+"conf": "Central"
+},
+"17": {
+"abbr": "COL",
+"name": "Colorado Avalanche",
+"short": "Avalanche",
+"color": "860038",
+"alt": "005ea3",
+"conf": "Central"
+},
+"22": {
+"abbr": "VAN",
+"name": "Vancouver Canucks",
+"short": "Canucks",
+"color": "003e7e",
+"alt": "008752",
+"conf": "Pacific"
+},
+"27": {
+"abbr": "NSH",
+"name": "Nashville Predators",
+"short": "Predators",
+"color": "fdba31",
+"alt": "002d62",
+"conf": "Central"
+},
+"18": {
+"abbr": "SJ",
+"name": "San Jose Sharks",
+"short": "Sharks",
+"color": "00788a",
+"alt": "070707",
+"conf": "Pacific"
+},
+"15": {
+"abbr": "PHI",
+"name": "Philadelphia Flyers",
+"short": "Flyers",
+"color": "fe5823",
+"alt": "000000",
+"conf": "Metropolitan"
+},
+"12": {
+"abbr": "NYI",
+"name": "New York Islanders",
+"short": "Islanders",
+"color": "00529b",
+"alt": "f47d31",
+"conf": "Metropolitan"
+}
+}

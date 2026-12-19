@@ -1,0 +1,27 @@
+"""Cross-checks the built files against independent numbers. Exit 1 stops a bad build from going live.
+
+    python3 scripts/check.py <dashboard repo checkout> <data folder>
+"""
+import sys, os, json
+D, O = sys.argv[1:3]; J = lambda p: json.load(open(p)); dash = lambda f: J(os.path.join(D, 'data', f)); bad = []
+LG = {l: J(os.path.join(O, l + '.json')) for l in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'epl', 'mls')}
+def ok(c, msg): print(('ok   ' if c else 'FAIL ') + msg); c or bad.append(msg)
+for l, (lo, hi) in dict(nfl=(32, 32), cfb=(125, 145), nba=(30, 30), cbb=(350, 375), nhl=(32, 32), epl=(20, 20), mls=(28, 32)).items():
+    T = LG[l]['teams']; U = [u['key'] for u in LG[l]['units']]; ok(lo <= len(T) <= hi, f'{l}: {len(T)} teams')
+    miss = [t['abbr'] for t in T.values() if any(not isinstance(t['u'].get(u), list) for u in U)]; ok(len(miss) <= .03 * len(T), f'{l}: every team rated in every area ({len(miss)} missing)')
+def cmp(name, pairs, tol=0, share=.9):
+    hit = sum(abs(a - b) <= tol for a, b in pairs); ok(pairs and hit >= share * len(pairs), f'{name}: {hit} of {len(pairs)} agree')
+w = lambda s: tuple(map(int, s.split('-')[:2]))
+g = lambda s: sum(w(s))
+R = dash('nba_ranks.json')['teams']; cmp('NBA games played vs your model', [(g(t['form']['rec']['all']), R[t['abbr']]['w'] + R[t['abbr']]['l']) for t in LG['nba']['teams'].values() if t['abbr'] in R], 1)
+cmp('NBA wins vs your model', [(w(t['form']['rec']['all'])[0], R[t['abbr']]['w']) for t in LG['nba']['teams'].values() if t['abbr'] in R], 1)
+R = dash('cbbd.json')['teams']; cmp('College basketball wins vs CollegeBasketballData', [(w(t['form']['rec']['all'])[0], w(R[i]['record'])[0]) for i, t in LG['cbb']['teams'].items() if R.get(i, {}).get('record')], 1)
+R = dash('cfb_ranks.json')['teams']; cmp('College football records vs your model', [(w(t['form']['rec']['all'])[0], w(R[i]['rec'])[0]) for i, t in LG['cfb']['teams'].items() if i in R], 1)
+for l, k, tol in (('nfl', 'PTS/G', 1.5), ('nba', 'PPG', 1.5), ('cbb', 'PPG', 2.5), ('nhl', 'GPG', .15)):
+    by = {t['abbr']: t for t in LG[l]['teams'].values()}; m = 'gpg' if l == 'nhl' else 'ppg'; P = []
+    for x in dash('fox_stats.json')['games']:
+        if x['lg'] == l:
+            for s in x['stats']:
+                if s[0] == k: P += [(by[a]['m'][m][0], float(v)) for a, v in zip(x['teams'], s[1:]) if a in by]
+    if len(P) >= 6: cmp(f'{l.upper()} scoring vs Fox Sports', P, tol, .85)
+sys.exit(f'{len(bad)} checks failed' if bad else 0)
