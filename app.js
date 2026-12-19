@@ -97,28 +97,23 @@ function paneEdge(g,A,H,E){if(!E)return none(g);const D=E.D,big=[...E.u].sort((x
     return`<details class="unit"><summary><span class="ttl"><b>${esc(u.label)}</b><span>${u.w?`${esc(t.abbr)} by ${amt(u.d,D)}`:'Even'}</span></span><span class="rk ${u.w==='a'?'up':''}">${ORD(u.ar)}</span><span class="tug"><i class="${u.d>0?'H':'A'}" style="width:calc(${p}% - 2px)"></i></span><span class="rk r ${u.w==='h'?'up':''}">${ORD(u.hr)}</span></summary><div class="det"><p>${esc(u.tip)}. Ranked out of ${u.n}.</p>${ms.map(k=>fly(D,k,E.A,E.H)).join('')}</div></details>`}).join('')}
   <p class="sum">All areas together: ${Math.abs(E.tot)<EVEN[g.lg]?'dead even':`${esc(tw.abbr)} by ${amt(E.tot,D)} at a neutral site`}.${hf?` With home ${/nfl|cfb|epl|mls/.test(g.lg)?'field':g.lg==='nhl'?'ice':'court'}: ${esc(nw.abbr)} by ${amt(net,D)}.`:''}</p></div>
   <div><h3 class="h3">The basics</h3><div class="box">${basics}</div><p class="note" style="margin-top:12px">Tap an area to see the stats behind it. Small bars beside a stat show how much it matters. Edges are adjusted for opponents faced; the stats listed are the raw season numbers.</p></div></div>`}
-/* head to head: a grid of who wins each matchup, then one side at a time with the numbers */
+/* head to head: one grid, teams in the banner's order, and a switch for which units are facing off */
 const SHORT={'Staying on schedule':'On schedule','Protection vs pass rush':'Protecting the QB','Protection vs havoc':'Avoiding havoc','Power play vs penalty kill':'Power play','Finishing vs goaltending':'Finishing','Blanks vs clean sheets':'Getting a goal','Goal model rating':'Overall rating','Goals, last 6':'Goals, last\u00a06'};
 const sn=t=>t.short.length<=9?t.short:t.abbr, ATT=g=>/nhl|epl|mls/.test(g.lg)?'attack':'offense', ONO=g=>ATT(g)==='attack'?'attacking':'on offense';
 function duels(E,side){const D=E.D,[O,X]=side==='a'?[E.A,E.H]:[E.H,E.A],opp=side==='a'?'h':'a';
   return D.clash.map(([ok,dk,n])=>{const mo={...D.metrics[ok],k:ok},md={...D.metrics[dk],k:dk},o=O.m[ok],d=X.m[dk];if(!o||!d)return{k:ok,n,none:1,lvl:0};const df=pct(mo,o[1])-pct(md,d[1]),z=Math.abs(df);
     return{k:ok,n,mo,md,o,d,z,lvl:Math.max(mo.lvl,md.lvl),w:z<12?'':df>0?side:opp,big:z>=45}})}
-function faceoff(g,A,H,E,side){const O=side==='a'?A:H,X=side==='a'?H:A,opp=side==='a'?'h':'a',R=duels(E,side).filter(r=>!r.none),n=w=>R.filter(r=>r.w===w).length,x=n(side),y=n(opp),e=n(''),T={a:A,h:H},grp=r=>r.w===side?0:r.w?1:2;
-  R.sort((p,q)=>grp(p)-grp(q)||q.z-p.z);
-  const chip=(v,m,who,r)=>`<div class="chip2 ${r.w===who?'won '+who:''}"><b>${ORD(v[1])}</b><span>${val(m,v[0])}</span></div>`,btn=(s,t)=>`<button data-ball="${s}" aria-pressed="${s===side}">${esc(sn(t))} ${ONO(g)}</button>`;
-  return`<section id="fo"><div class="seg">${btn('a',A)}${btn('h',H)}</div><h3 class="say">${esc(sn(O))} ${ATT(g)} wins ${x} of ${R.length}</h3><p>${esc(sn(X))} defense wins ${y||'none'}${e?`, and ${e} ${e>1?'are':'is'} even`:''}.</p>
-  <div class="tally" aria-hidden="true">${x?`<i style="flex:${x};background:var(--${side})"></i>`:''}${e?`<i style="flex:${e};background:var(--line)"></i>`:''}${y?`<i style="flex:${y};background:var(--${opp})"></i>`:''}</div>
-  <div class="box"><div class="ends"><span>${esc(sn(O))} ${ATT(g)}</span><span>${esc(sn(X))} defense</span></div>${R.map(r=>`<div class="fr" id="fr-${r.k}">${chip(r.o,r.mo,side,r)}<div><b data-tip="${esc(r.mo.tip)}" tabindex="0">${esc(r.n)}</b><span>${r.w?`${esc(sn(T[r.w]))}${r.big?', big edge':' edge'}`:'Even'}</span>${lv(r.lvl)}</div>${chip(r.d,r.md,opp,r)}</div>`).join('')}</div>
-  <p class="note" style="margin-top:10px">The big number is the league rank, with the real stat under it. The colored side wins. Small bars show how much a stat matters.</p></section>`}
-const ballOf=g=>S.ball&&S.ball.id===g.id?S.ball.side:'a';
+const ballOf=g=>S.ball&&S.ball.id===g.id?S.ball.side:'a';   // a: the away team's offense against the home defense; h: the other way round
 function paneClash(g,A,H,E){if(!E)return none(g);const a=duels(E,'a'),h=duels(E,'h'),all=[...a,...h].filter(r=>!r.none),c=(w,b)=>all.filter(r=>r.w===w&&(!b||r.big)).length,x=c('a'),y=c('h'),bx=c('a',1),by=c('h',1),e=all.length-x-y,T={a:A,h:H};
   const[w,l,p,q]=x>=y?[A,H,x,y]:[H,A,y,x],lead=x===y?`Dead even: ${x} edges each`:`${cap(the(w))} win${S._pro&&pl(w)?'':'s'} ${p} matchups, ${l.short} ${q}`;
   const big=bx+by?`Big edges: ${esc(A.short)} ${bx}, ${esc(H.short)} ${by}.`:'Neither team has a big edge.';
-  const cell=(r,s)=>r.none?'<td></td>':`<td><button data-box="${s}|${r.k}" class="cell ${r.w?(r.big?'big ':'')+r.w:''}" aria-label="${esc(r.n)}, ${esc(sn(T[s]))} ${ONO(g)}: ${r.w?esc(sn(T[r.w]))+(r.big?' big edge':' edge'):'even'}"><b>${r.w?esc(sn(T[r.w])):'Even'}</b><span>${ORD(r.o[1])} vs ${ORD(r.d[1])}</span></button></td>`;
-  const rows=a.map((r,i)=>[r,h[i]]).sort((p,q)=>Math.max(q[0].lvl,q[1].lvl)-Math.max(p[0].lvl,p[1].lvl));
-  return`<div class="cols duel"><section><h3 class="say">${esc(lead)}</h3><p>${big}${e?` ${e} of ${all.length} ${e>1?'are':'is'} too close to call.`:''}</p>
-  <div class="box gridbox"><table class="dg"><thead><tr><th scope="col">Who wins</th><th scope="col">${esc(sn(A))} ${ONO(g)}</th><th scope="col">${esc(sn(H))} ${ONO(g)}</th></tr></thead><tbody>${rows.map(([p,q])=>`<tr><th scope="row">${esc(SHORT[p.n]||p.n)}</th>${cell(p,'a')}${cell(q,'h')}</tr>`).join('')}</tbody></table></div>
-  <div class="lgd"><span><i class="s"></i>Solid: big edge</span><span><i class="t"></i>Light: edge</span><span>Offense rank vs defense rank. Tap a box for the stats.</span></div></section>${faceoff(g,A,H,E,ballOf(g))}</div>`}
+  const side=ballOf(g),off=side==='a',at=ATT(g),R=a.map((r,i)=>[r,h[i]]).sort((p,q)=>Math.max(q[0].lvl,q[1].lvl)-Math.max(p[0].lvl,p[1].lvl)).map(r=>r[off?0:1]).filter(r=>!r.none),n=w=>R.filter(r=>r.w===w).length;
+  const btn=(s,mine,opp)=>`<button data-ball="${s}" aria-pressed="${s===side}"><b>${esc(sn(A))} ${mine}</b><span>vs ${esc(sn(H))} ${opp}</span></button>`;
+  const cell=(r,t)=>{const o=(t==='a')===off,v=o?r.o:r.d,m=o?r.mo:r.md,won=r.w===t;return`<td><div class="cell ${won?(r.big?'big ':'')+t:''}"><b>${ORD(v[1])}</b><span>${val(m,v[0])}</span></div></td>`};
+  return`<section class="duel" id="fo"><h3 class="say">${esc(lead)}</h3><p>${big}${e?` ${e} of ${all.length} ${e>1?'are':'is'} too close to call.`:''}</p>
+  <div class="seg" role="group" aria-label="Which side of the ball">${btn('a',at,'defense')}${btn('h','defense',at)}</div>
+  <div class="box gridbox"><table class="dg"><thead><tr><th scope="col">${n('a')+n('h')?`${esc(sn(A))} ${n('a')}, ${esc(sn(H))} ${n('h')}`:'All even'}</th><th scope="col">${esc(sn(A))} ${off?at:'defense'}</th><th scope="col">${esc(sn(H))} ${off?'defense':at}</th></tr></thead><tbody>${R.map(r=>`<tr><th scope="row"><b data-tip="${esc((off?r.mo:r.md).tip)}" tabindex="0">${esc(SHORT[r.n]||r.n)}</b><span>${r.w?`${esc(sn(T[r.w]))}${r.big?', big edge':' edge'}`:'Even'}</span></th>${cell(r,'a')}${cell(r,'h')}</tr>`).join('')}</tbody></table></div>
+  <div class="lgd"><span><i class="s"></i>Solid: big edge</span><span><i class="t"></i>Light: edge</span><span>League rank, with the season stat under it. Most important first.</span></div></section>`}
 const init=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
 /* opponent toughness: top third of the league is tough, bottom third is easy */
 const tier=(k,n)=>!k||!n?null:k<=n/3?'tough':k>2*n/3?'easy':'avg', TIER={tough:'Tough matchup',avg:'Average matchup',easy:'Easy matchup'};
@@ -197,14 +192,13 @@ async function render(){const r=route(),me=++tok;if(r.how)return how();
   const L=[...new Set(S.ev[S.day].map(g=>g.lg))].filter(l=>!S.D[l]);if(L.length){await Promise.allSettled(L.map(league));if(me===tok){const y=scrollY;schedule();scrollTo(0,y)}}}
 function moved(){tipOff();const r=route();render().then(()=>{if(r.id||r.how)scrollTo(0,0)})}
 addEventListener('hashchange',moved);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-box],[data-theme]');if(!b||b===document.documentElement)return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-theme]');if(!b||b===document.documentElement)return;const d=b.dataset;
   if(d.go){if(!route().id)S.y=scrollY;nav(d.go)}
   else if('back'in d){if(DASH){history.length>1?history.back():location.assign('../dashboard/');return}nav('#/'+S.day)}
   else if(d.day){S.y=0;S.day=d.day;here()==='#/'+d.day?render():nav('#/'+d.day)}
   else if(d.lg){S.lg=d.lg;ls.set('mr_lg',d.lg);schedule()}
   else if(d.more){S.open[d.more]=1;const y=scrollY;schedule();scrollTo(0,y)}
-  else if(d.ball||d.box){const[side,k]=(d.box||d.ball).split('|'),g=findG(route());S.ball={id:g.id,side};$('#fo').outerHTML=faceoff(g,team(g,'a'),team(g,'h'),edges(g),side);
-    if(k){const el=$('#fr-'+k);el.classList.add('hot');el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}else $(`[data-ball=${side}]`).focus({preventScroll:true})}
+  else if(d.ball){const g=findG(route());S.ball={id:g.id,side:d.ball};$('#fo').outerHTML=paneClash(g,team(g,'a'),team(g,'h'),edges(g));$(`[data-ball=${d.ball}]`).focus({preventScroll:true})}
   else if(d.tab){const r=route(),y=Math.min(scrollY,$('.mu .bar').offsetTop);const h=`#/${r.lg}/${r.id}/${d.tab}`;SNAP?mem=h:history.replaceState(null,'',h);matchup(findG(r),d.tab);scrollTo(0,y);const t=$(`[data-tab=${d.tab}]`);t&&t.focus({preventScroll:true})}
   else if('theme'in d){const t=dark()?'light':'dark';document.documentElement.dataset.theme=t;ls.set('mr_theme',t);schedule()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(route().id||route().how))nav('#/'+(S.day||today()));const t=e.target.closest&&e.target.closest('.tabs button');if(t&&/Arrow(Left|Right)/.test(e.key)){const n=e.key==='ArrowRight'?t.nextElementSibling:t.previousElementSibling;n&&n.click()}});
