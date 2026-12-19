@@ -1,4 +1,4 @@
-# Matchup Room
+# War Room
 
 Today's games, and a full-screen comparison for each one: who is stronger on offense, defense, special teams and the rest, measured in points.
 

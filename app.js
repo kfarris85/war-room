@@ -1,4 +1,4 @@
-/* Matchup Room: today's games, and one full-screen comparison per game. Stats only, not betting advice. */
+/* War Room: today's games, and one full-screen comparison per game. Stats only, not betting advice. */
 'use strict';
 const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-football','&groups=80&limit=300'],nba:['NBA','basketball/nba'],cbb:['College basketball','basketball/mens-college-basketball','&groups=50&limit=400'],nhl:['NHL','hockey/nhl'],epl:['Premier League','soccer/eng.1'],mls:['MLS','soccer/usa.1']};
@@ -70,7 +70,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   else for(const l of L){if(cur!=='all'&&cur!==l)continue;let g=ev.filter(x=>x.lg===l);const big=g.length>16,o={in:0,pre:1,post:2};
     g.sort((x,y)=>o[x.st]-o[y.st]||(big?strength(x)-strength(y):0)||(x.t<y.t?-1:1));const cap=cur==='all'?(big?6:99):(big?24:99),k=l+day,all=S.open[k]||g.length<=cap+2;
     body+=`<section><div class="lgh"><h2>${LG[l][0]}</h2><span class="mute">${g.length} ${g.length===1?'game':'games'}${big?', best matchups first':''}</span></div><div class="grid">${(all?g:g.slice(0,cap)).map(card).join('')}</div>${all?'':`<button class="more" data-more="${k}">Show all ${g.length} games</button>`}</section>`}
-  app.innerHTML=`<main class="wrap"><header class="top"><h1>Matchup Room</h1><button class="tbtn" data-go="#/how">How it works</button>${SNAP?'':`<button class="tbtn" data-theme aria-label="Switch light or dark">${dark()?'Light':'Dark'}</button>`}</header>
+  app.innerHTML=`<main class="wrap"><header class="top"><h1>War Room</h1><button class="tbtn" data-go="#/how">How it works</button>${SNAP?'':`<button class="tbtn" data-theme aria-label="Switch light or dark">${dark()?'Light':'Dark'}</button>`}</header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
   ${body}<p class="note" style="padding:28px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:S.espnDown?'ESPN isn\u2019t answering, so this is the saved schedule without live scores.':''} Statistical info, not betting advice.</p></main>`;

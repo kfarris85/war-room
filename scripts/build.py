@@ -1,4 +1,4 @@
-"""Builds data/<league>.json for Matchup Room: every team's unit ratings, stats, players, coach, form and injuries.
+"""Builds data/<league>.json for War Room: every team's unit ratings, stats, players, coach, form and injuries.
 
     python3 scripts/build.py <dashboard repo checkout> <parquet cache folder> <output folder> [league ...]
 

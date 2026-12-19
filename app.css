@@ -1,4 +1,4 @@
-/* Matchup Room. Rule of the house: the app is neutral; the two teams bring the only color. */
+/* War Room. Rule of the house: the app is neutral; the two teams bring the only color. */
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{--bg:#E7ECEF;--card:#fff;--ink:#15202A;--mute:#566570;--line:#D0D8DE;--track:#E2E8EC;--press:#F3F6F8;--bad:#A8291F;--ok:#17693F;--a:#3b5b7a;--h:#8a4b2a;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121A21;--card:#1B252E;--ink:#ECF1F4;--mute:#9CABB6;--line:#31404C;--track:#2A3742;--press:#22303A;--bad:#F08A7E;--ok:#6FD3A0;color-scheme:dark}}
