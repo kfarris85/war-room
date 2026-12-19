@@ -2,7 +2,7 @@
 
 Today's games, and a full-screen comparison for each one: who is stronger on offense, defense, special teams and the rest, measured in points.
 
-Live: https://kfarris85.github.io/matchup-room/
+Live: https://kfarris85.github.io/war-room/
 
 ## Files
 

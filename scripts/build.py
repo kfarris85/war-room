@@ -42,7 +42,7 @@ def espn(url, tries=2):
     if ESPN_OK is False: return None
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url.replace('http://', 'https://'), headers={'User-Agent': 'Mozilla/5.0 (matchup-room)'}), timeout=25) as r: d = json.loads(r.read()); ESPN_OK = True; return d
+            with urllib.request.urlopen(urllib.request.Request(url.replace('http://', 'https://'), headers={'User-Agent': 'Mozilla/5.0 (war-room)'}), timeout=25) as r: d = json.loads(r.read()); ESPN_OK = True; return d
         except urllib.error.HTTPError as e:
             if e.code == 404: ESPN_OK = True; return None
             time.sleep(1 + 2 * i)
@@ -53,7 +53,7 @@ def espn(url, tries=2):
 def download(url, name):
     p = os.path.join(PQ, name)
     if os.environ.get('CI') or not os.path.exists(p):
-        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'matchup-room'}), timeout=180) as r, open(p + '.t', 'wb') as f: f.write(r.read())
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'war-room'}), timeout=180) as r, open(p + '.t', 'wb') as f: f.write(r.read())
         os.replace(p + '.t', p)
     return p
 
