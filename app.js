@@ -70,7 +70,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   else for(const l of L){if(cur!=='all'&&cur!==l)continue;let g=ev.filter(x=>x.lg===l);const big=g.length>16,o={in:0,pre:1,post:2};
     g.sort((x,y)=>o[x.st]-o[y.st]||(big?strength(x)-strength(y):0)||(x.t<y.t?-1:1));const cap=cur==='all'?(big?6:99):(big?24:99),k=l+day,all=S.open[k]||g.length<=cap+2;
     body+=`<section><div class="lgh"><h2>${LG[l][0]}</h2><span class="mute">${g.length} ${g.length===1?'game':'games'}${big?', best matchups first':''}</span></div><div class="grid">${(all?g:g.slice(0,cap)).map(card).join('')}</div>${all?'':`<button class="more" data-more="${k}">Show all ${g.length} games</button>`}</section>`}
-  app.innerHTML=`<main class="wrap"><header class="top"><h1>Matchup Room</h1><button class="tbtn" data-go="#/how">How it works</button><button class="tbtn" data-theme aria-label="Switch light or dark">${dark()?'Light':'Dark'}</button></header>
+  app.innerHTML=`<main class="wrap"><header class="top"><h1>Matchup Room</h1><button class="tbtn" data-go="#/how">How it works</button>${SNAP?'':`<button class="tbtn" data-theme aria-label="Switch light or dark">${dark()?'Light':'Dark'}</button>`}</header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
   ${body}<p class="note" style="padding:28px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:S.espnDown?'ESPN isn\u2019t answering, so this is the saved schedule without live scores.':''} Statistical info, not betting advice.</p></main>`;
@@ -150,8 +150,9 @@ async function how(){let st=S.study;if(!st)try{st=S.study=SNAP?SNAP.study:await 
   <h2>What it can\u2019t see</h2><p>The edges come from season numbers, so they don\u2019t drop when a starting quarterback or goalie is out. Your model\u2019s projected score, shown at the top of each matchup, does account for the main injuries in the NFL and NBA. If the two disagree, check the Players tab first.</p>
   <h2>Where the numbers come from</h2><p>nflverse play-by-play, hoopR box scores, CollegeFootballData, MoneyPuck.com, American Soccer Analysis, ESPN and your Game Center models. Statistical info, not betting advice.</p><div style="height:48px"></div></main>`}
 
-/* ---------- routing */
-function route(){const p=location.hash.replace(/^#\/?/,'').split('/');if(p[0]==='how')return{how:1};if(LG[p[0]]&&p[1])return{lg:p[0],id:p[1],tab:TABS.some(t=>t[0]===p[2])?p[2]:'edges'};return{day:/^\d{4}-\d\d-\d\d$/.test(p[0])?p[0]:null}}
+/* ---------- routing (the preview page can't use the address bar, so it keeps its place in memory) */
+let mem='';const here=()=>SNAP?mem:location.hash,nav=h=>{if(SNAP){mem=h;moved()}else location.hash=h};
+function route(){const p=here().replace(/^#\/?/,'').split('/');if(p[0]==='how')return{how:1};if(LG[p[0]]&&p[1])return{lg:p[0],id:p[1],tab:TABS.some(t=>t[0]===p[2])?p[2]:'edges'};return{day:/^\d{4}-\d\d-\d\d$/.test(p[0])?p[0]:null}}
 const findG=r=>Object.values(S.ev).flat().find(g=>g.lg===r.lg&&g.id===r.id);
 let tok=0;
 async function render(){const r=route(),me=++tok;if(r.how)return how();
@@ -161,16 +162,17 @@ async function render(){const r=route(),me=++tok;if(r.how)return how();
     try{await league(g.lg)}catch(e){}if(me!==tok)return;matchup(g,r.tab);extra(g);return}
   S.day=r.day||S.day||(SNAP&&SNAP.open)||today();schedule();if(!S.ev[S.day])await loadDay(S.day);if(me!==tok)return;schedule();scrollTo(0,S.y);
   const L=[...new Set(S.ev[S.day].map(g=>g.lg))].filter(l=>!S.D[l]);if(L.length){await Promise.allSettled(L.map(league));if(me===tok){const y=scrollY;schedule();scrollTo(0,y)}}}
-addEventListener('hashchange',()=>{tipOff();const r=route();render().then(()=>{if(r.id||r.how)scrollTo(0,0)})});
+function moved(){tipOff();const r=route();render().then(()=>{if(r.id||r.how)scrollTo(0,0)})}
+addEventListener('hashchange',moved);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-theme]');if(!b||b===document.documentElement)return;const d=b.dataset;
-  if(d.go){if(!route().id)S.y=scrollY;location.hash=d.go}
-  else if('back'in d){location.hash='#/'+S.day}
-  else if(d.day){S.y=0;S.day=d.day;location.hash==='#/'+d.day?render():location.hash='#/'+d.day}
+  if(d.go){if(!route().id)S.y=scrollY;nav(d.go)}
+  else if('back'in d){nav('#/'+S.day)}
+  else if(d.day){S.y=0;S.day=d.day;here()==='#/'+d.day?render():nav('#/'+d.day)}
   else if(d.lg){S.lg=d.lg;ls.set('mr_lg',d.lg);schedule()}
   else if(d.more){S.open[d.more]=1;const y=scrollY;schedule();scrollTo(0,y)}
-  else if(d.tab){const r=route(),y=Math.min(scrollY,$('.mu .bar').offsetTop);history.replaceState(null,'',`#/${r.lg}/${r.id}/${d.tab}`);matchup(findG(r),d.tab);scrollTo(0,y);const t=$(`[data-tab=${d.tab}]`);t&&t.focus({preventScroll:true})}
+  else if(d.tab){const r=route(),y=Math.min(scrollY,$('.mu .bar').offsetTop);const h=`#/${r.lg}/${r.id}/${d.tab}`;SNAP?mem=h:history.replaceState(null,'',h);matchup(findG(r),d.tab);scrollTo(0,y);const t=$(`[data-tab=${d.tab}]`);t&&t.focus({preventScroll:true})}
   else if('theme'in d){const t=dark()?'light':'dark';document.documentElement.dataset.theme=t;ls.set('mr_theme',t);schedule()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(route().id||route().how))location.hash='#/'+(S.day||today());const t=e.target.closest&&e.target.closest('.tabs button');if(t&&/Arrow(Left|Right)/.test(e.key)){const n=e.key==='ArrowRight'?t.nextElementSibling:t.previousElementSibling;n&&n.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(route().id||route().how))nav('#/'+(S.day||today()));const t=e.target.closest&&e.target.closest('.tabs button');if(t&&/Arrow(Left|Right)/.test(e.key)){const n=e.key==='ArrowRight'?t.nextElementSibling:t.previousElementSibling;n&&n.click()}});
 /* one tooltip for hover, tap and keyboard focus */
 const tip=$('#tip');function tipOn(el){tip.textContent=el.dataset.tip;tip.hidden=false;const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-8<4?r.bottom+8:r.top-h-8)+'px'}function tipOff(){tip.hidden=true}
 for(const v of['pointerover','focusin','click'])document.addEventListener(v,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');t?tipOn(t):tipOff()});addEventListener('scroll',tipOff,{passive:true});
