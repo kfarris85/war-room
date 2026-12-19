@@ -21,7 +21,7 @@ function norm(l,e){const c=e.competitions[0],st=(c.status||e.status),ty=st.type|
   return{lg:l,id:e.id,t:e.date,st:ty.state||'pre',det:ty.shortDetail||ty.detail||'',h:tm('home'),a:tm('away'),sp:o.spread??null,tot:o.overUnder??null,neu:!!c.neutralSite,ven:c.venue&&c.venue.fullName,city:c.venue&&c.venue.address&&[c.venue.address.city,c.venue.address.state].filter(Boolean).join(', '),tv:((c.broadcasts||[])[0]||{names:[]}).names.join(', ')||null,ttl:((c.notes||[])[0]||{}).headline||null}}
 async function loadDay(day){const sl=(await slate()).games, out=[];
   await Promise.all(Object.keys(LG).map(async l=>{let g=null;const back=sl.filter(x=>x.lg===l&&dayOf(x.t)===day);
-    if(!SNAP)try{const j=await get(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){S.espnDown=true}
+    if(!SNAP)try{const j=await get(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){S.espnDown=true;const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
     if(!g)g=back.map(x=>({lg:l,id:x.id,t:x.t,st:x.st,det:'',h:{id:x.h,sc:x.hs??null},a:{id:x.a,sc:x.as??null},sp:x.sp,tot:x.tot,neu:!!x.neu}));
     for(const x of g){const m=sl.find(y=>y.lg===l&&(y.id===x.id||(dayOf(y.t)===day&&[y.h,y.a].sort().join()===[x.h.id,x.a.id].sort().join())));if(m){const f=m.h!==x.h.id;if(m.p!=null){x.p=f?100-m.p-(m.dr||0):m.p;x.dr=m.dr}if(m.proj)x.proj=f?[...m.proj].reverse():m.proj;x.sp??=m.sp==null?null:f?-m.sp:m.sp;x.tot??=m.tot}}
     out.push(...g)}));
