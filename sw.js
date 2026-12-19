@@ -1,5 +1,5 @@
 // Opens with the last data it saw when signal is bad. Network first; ESPN and other sites are never touched. Bump CACHE on every release.
-const CACHE='mr-v1',SHELL=['./','index.html','app.css','app.js','fonts/archivo.woff2','manifest.webmanifest','icons/icon-192.png'];
+const CACHE='mr-v2',SHELL=['./','index.html','app.css','app.js','fonts/archivo.woff2','manifest.webmanifest','icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mr-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
