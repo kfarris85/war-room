@@ -11,8 +11,9 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine as E
 
+jl_ = lambda p: json.load(open(p)) if os.path.exists(p) else {}
 DASH, PQ, OUT = (os.path.abspath(x) for x in sys.argv[1:4]); ONLY = sys.argv[4:]
-HERE = os.path.dirname(os.path.abspath(__file__)); STUDY = json.load(open(os.path.join(HERE, '..', 'data', 'study.json')))
+HERE = os.path.dirname(os.path.abspath(__file__)); STUDY = json.load(open(os.path.join(HERE, '..', 'data', 'study.json'))); PSTUDY = jl_(os.path.join(HERE, '..', 'data', 'player_study.json'))
 NOW = dt.datetime.now(dt.timezone.utc); CT = NOW - dt.timedelta(hours=6); TODAY = CT.date()
 FALL = TODAY.year if TODAY.month >= 7 else TODAY.year - 1          # season that started last fall
 PATH = {'nfl': 'football/nfl', 'cfb': 'football/college-football', 'nba': 'basketball/nba', 'cbb': 'basketball/mens-college-basketball',
@@ -166,6 +167,7 @@ def finish(lg, teams, through):
         if lg == 'nhl' and not t.get('form') and o.get('form'): t['form'] = o['form']
     st = STUDY.get(lg); out = dict(league=lg, label=cfg['label'], updated=NOW.isoformat(timespec='seconds'), through=str(through), edge=cfg['edge'], how=HOW[lg], units=cfg['units'], clash=cfg['clash'], metrics=mets,
         home={'nfl': STUDY['nfl']['homeEdge'], 'nba': STUDY['nba']['homeEdge'], 'cbb': STUDY['cbb']['homeEdge'], 'cfb': 2.5, 'nhl': .2, 'epl': .24, 'mls': .3}[lg],
+        vn=VN.get(lg), pstudy=PSTUDY.get(lg, {}).get('pos', {}).get('ALL'),
         study={k: st[k] for k in ('games', 'seasons', 'heldOut', 'heldOutGames', 'winners', 'homeTeam')} if st else None, teams=teams)
     if not teams: raise RuntimeError('no teams')
     p = os.path.join(OUT, lg + '.json'); json.dump(clean(out), open(p + '.t', 'w'), separators=(',', ':'), ensure_ascii=False, allow_nan=False); os.replace(p + '.t', p)
@@ -205,25 +207,51 @@ def hist(teams, lg, key=lambda i, t: i):
         h = H.get(key(i, t)) or []
         if h: pick = sorted(set(list(range(len(h) - 1, -1, -3)))); t['hist'] = [[h[j][0], h[j][1]] for j in pick]; t['power'] = [h[-1][1], h[-1][2]]
 
-def vs_position(lg, teams, cats):
-    """Where each defense ranks against the position a listed player plays (1 = allows the least)."""
-    d = dash(f'{lg}_dvp.json').get('teams') or {}
-    for i, t in teams.items():
-        x = d.get(i) or {}; t['vsp'] = {f'{p}.{c}': x[p][c]['rank'] for p, c in cats if c in (x.get(p) or {})}
+VN, VSK = {}, {'nfl': 4, 'cfb': 4, 'nba': 32, 'cbb': 4, 'nhl': 32}            # ranked teams per position; games of "average" mixed in (player_study.py)
+def bucket(lg, p):
+    p = (p or '').upper()
+    if lg in ('nfl', 'cfb'): return {'FB': 'RB', 'HB': 'RB'}.get(p, p)
+    if lg == 'nhl': return p if p in ('D', 'G') else 'F'
+    return 'C' if p.startswith('C') else 'G' if p.endswith('G') else 'F'
+
+def vs_position(lg, teams, G, pos2):
+    """How tough each defense is on each position, 1 = toughest. Compares what it allowed with what those same
+    offenses get from that position in their other games, so a soft schedule doesn't flatter it."""
+    col = {'QB': ('pass_yds', 3), 'RB': ('rush_yds', 6), 'WR': ('rec_yds', 9), 'TE': ('rec_yds', 9)} if lg in ('nfl', 'cfb') else {'F': ('goals', 3), 'D': ('goals', 3)} if lg == 'nhl' else {p: ('pts', 3) for p in 'GFC'}
+    off, rows = collections.defaultdict(lambda: [0, 0.]), []
+    for g in G.values():
+        for tid, t in g['t'].items():
+            tot = dict.fromkeys(col, 0.)
+            for x in t['p']:
+                b = bucket(lg, x[1] or pos2.get(x[0]))
+                if b in col: tot[b] += float(x[col[b][1]] or 0)
+            for b, v in tot.items(): off[tid, b][0] += 1; off[tid, b][1] += v; rows.append((t.get('opp'), tid, b, v))
+    D = collections.defaultdict(lambda: [0, 0., 0.])
+    for opp, tid, b, v in rows:
+        n, tot = off[tid, b]
+        if opp in teams and n >= 3: x = D[opp, b]; x[0] += 1; x[1] += v; x[2] += (tot - v) / (n - 1)
+    VN[lg] = {}
+    for b, (c, _) in col.items():
+        L = []
+        for i in teams:
+            n, al, ex = D.get((i, b), (0, 0, 0))
+            if n >= 3 and ex > 0: m = ex / n * VSK[lg]; L.append(((al + m) / (ex + m), i))
+        VN[lg][f'{b}.{c}'] = len(L)
+        for k, (_, i) in enumerate(sorted(L), 1): teams[i].setdefault('vsp', {})[f'{b}.{c}'] = k
 
 def players(lg, teams):
     """Top players from the dashboard's box-score cache: season average, last-5 line, and who they line up against."""
-    C = dash(f'{lg}_box_cache.json'); G = C.get('games') or {}; names = C.get('names') or {}; pos2 = C.get('pos') or {}; by = {}
+    C = dash(f'{lg}_box_cache.json'); G = C.get('games') or {}; names = C.get('names') or {}; pos2 = C.get('pos') or {}; by = {}; opp = {(tid, g['d']): t.get('opp') for g in G.values() for tid, t in g['t'].items()}; me = [None]
     for gid, g in sorted(G.items(), key=lambda kv: kv[1]['d']):
         for tid, t in g['t'].items():
             for r in t['p']: by.setdefault(tid, {}).setdefault(r[0], []).append((g['d'], r))
     gp = collections.Counter(t for g in G.values() for t in g['t'])
     av = lambda rows, i: sum(float(r[i] or 0) for _, r in rows) / len(rows)
-    L5 = lambda rows, i: [rd(r[i] or 0, 1) for _, r in rows[-5:]]
+    L5 = lambda rows, i: [[rd(r[i] or 0, 1), opp.get((me[0], d)), str(d)] for d, r in rows[-5:]]
     def card(pid, rows, role, stats, main, label, cat=None): return dict(id=pid, n=names.get(pid, '?'), p=(rows[-1][1][1] or pos2.get(pid) or role), role=role, gp=len(rows), s=stats, l5=L5(rows, main), l5n=label, cat=cat)
     use = {}
     for tid, t in teams.items():
-        P = by.get(tid) or {}; days = sorted({d for rows in P.values() for d, _ in rows}); recent = set(days[-(4 if lg in ('nfl', 'cfb') else 8):])
+        me[0] = tid; P = by.get(tid) or {}; days = sorted({d for rows in P.values() for d, _ in rows}); recent = set(days[-(4 if lg in ('nfl', 'cfb') else 8):])
         act = {p: r for p, r in P.items() if any(d in recent for d, _ in r)}; out = []
         if lg in ('nfl', 'cfb'):
             rec = lambda p, i: sum(float(r[i] or 0) for d, r in P[p] if d in set(days[-3:]))
@@ -249,7 +277,7 @@ def players(lg, teams):
                 if sv + ga: c = card(p, r, 'Goalie', [['Save %', f'{sv / (sv + ga):.3f}'.lstrip('0')], ['GAA', fx(ga / mi * 60, 2)], ['Starts', len(r)]], 7, 'goals allowed'); out.append(c)
             for p, r in P.items(): use[p] = av(r, 2)
         t['players'] = out
-    vs_position(lg, teams, {tuple(c['cat']) for t in teams.values() for c in t['players'] if c['cat']})
+    vs_position(lg, teams, G, pos2)
     return use
 
 def injuries(lg, teams, use):

@@ -24,4 +24,8 @@ for l, k, tol in (('nfl', 'PTS/G', 1.5), ('nba', 'PPG', 1.5), ('cbb', 'PPG', 2.5
             for s in x['stats']:
                 if s[0] == k: P += [(by[a]['m'][m][0], float(v)) for a, v in zip(x['teams'], s[1:]) if a in by]
     if len(P) >= 6: cmp(f'{l.upper()} scoring vs Fox Sports', P, tol, .85)
+import numpy as np
+for l, k in (('nfl', 'QB.pass_yds'), ('nfl', 'WR.rec_yds'), ('nba', 'G.pts'), ('cbb', 'G.pts')):   # the schedule fix should nudge the raw ranks, not scramble them
+    p, q = k.split('.'); R = dash(l + '_dvp.json')['teams']; P = [(t['vsp'][k], R[i][p][q]['rank']) for i, t in LG[l]['teams'].items() if k in (t.get('vsp') or {}) and i in R]
+    c = float(np.corrcoef(np.array(P).T)[0, 1]) if len(P) > 5 else 0; ok(c > .5, f'{l} {k} toughness vs raw allowed ranks: correlation {c:.2f}')
 sys.exit(f'{len(bad)} checks failed' if bad else 0)

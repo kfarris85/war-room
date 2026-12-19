@@ -1,0 +1,147 @@
+{
+ "nfl": {
+  "heldOut": 2025,
+  "pos": {
+   "QB": {
+    "n": 299,
+    "missPlain": 61.89,
+    "missAdj": 60.4,
+    "b": 0.467,
+    "k": 2,
+    "tough": -8.5,
+    "soft": 4.6,
+    "passed": false
+   },
+   "RB": {
+    "n": 456,
+    "missPlain": 27.04,
+    "missAdj": 27.34,
+    "b": 0.729,
+    "k": 8,
+    "tough": -4.9,
+    "soft": 1.7,
+    "passed": false
+   },
+   "WR": {
+    "n": 641,
+    "missPlain": 27.92,
+    "missAdj": 27.82,
+    "b": 1.518,
+    "k": 32,
+    "tough": -11.4,
+    "soft": -2.4,
+    "passed": false
+   },
+   "TE": {
+    "n": 366,
+    "missPlain": 20.91,
+    "missAdj": 21.04,
+    "b": 0.377,
+    "k": 8,
+    "tough": -4.1,
+    "soft": 8.5,
+    "passed": false
+   },
+   "ALL": {
+    "n": 1762,
+    "missPlain": 32.0,
+    "missAdj": 31.87,
+    "b": 0.516,
+    "k": 4,
+    "tough": -8.6,
+    "soft": 2.6,
+    "passed": false
+   }
+  }
+ },
+ "nba": {
+  "heldOut": 2026,
+  "pos": {
+   "G": {
+    "n": 6631,
+    "missPlain": 5.58,
+    "missAdj": 5.58,
+    "b": 0.522,
+    "k": 32,
+    "tough": -4.1,
+    "soft": 0.2,
+    "passed": false
+   },
+   "F": {
+    "n": 4743,
+    "missPlain": 5.28,
+    "missAdj": 5.27,
+    "b": 0.798,
+    "k": 32,
+    "tough": -3.4,
+    "soft": 4.1,
+    "passed": false
+   },
+   "C": {
+    "n": 1933,
+    "missPlain": 5.12,
+    "missAdj": 5.07,
+    "b": 0.753,
+    "k": 32,
+    "tough": -8.6,
+    "soft": 5.8,
+    "passed": true
+   },
+   "ALL": {
+    "n": 13307,
+    "missPlain": 5.41,
+    "missAdj": 5.4,
+    "b": 0.683,
+    "k": 32,
+    "tough": -4.4,
+    "soft": 2.1,
+    "passed": true
+   }
+  }
+ },
+ "cbb": {
+  "heldOut": 2026,
+  "pos": {
+   "G": {
+    "n": 23876,
+    "missPlain": 5.17,
+    "missAdj": 5.14,
+    "b": 0.465,
+    "k": 2,
+    "tough": -4.8,
+    "soft": 5.2,
+    "passed": true
+   },
+   "F": {
+    "n": 11707,
+    "missPlain": 4.82,
+    "missAdj": 4.79,
+    "b": 0.375,
+    "k": 2,
+    "tough": -4.8,
+    "soft": 3.2,
+    "passed": true
+   },
+   "C": {
+    "n": 935,
+    "missPlain": 4.45,
+    "missAdj": 4.43,
+    "b": 0.343,
+    "k": 32,
+    "tough": -0.6,
+    "soft": 3.4,
+    "passed": false
+   },
+   "ALL": {
+    "n": 36518,
+    "missPlain": 5.04,
+    "missAdj": 5.01,
+    "b": 0.448,
+    "k": 4,
+    "tough": -4.8,
+    "soft": 4.7,
+    "passed": true
+   }
+  }
+ }
+}

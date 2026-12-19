@@ -13,6 +13,7 @@ Live: https://kfarris85.github.io/matchup-room/
 | `scripts/build.py` | Writes `data/<league>.json` (stats, players, coaches, form, injuries) and `data/slate.json` (backup schedule). |
 | `scripts/engine.py` | Opponent adjustment and the turn-stats-into-points math. |
 | `scripts/study.py` | The test behind the weights. Run by hand once a season; writes `data/study.json`. |
+| `scripts/player_study.py` | The test behind the player matchup tags. An opponent-adjusted projection was tried and left out: the gain was under 1%. Writes `data/player_study.json`. |
 | `scripts/check.py` | Compares the output with your model records, CollegeBasketballData and Fox Sports. A failed check stops the deploy. |
 | `.github/workflows/site.yml` | Build, check, deploy. 4 times a day and on every push. No secrets. |
 
