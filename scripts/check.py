@@ -4,9 +4,9 @@
 """
 import sys, os, json
 D, O = sys.argv[1:3]; J = lambda p: json.load(open(p)); dash = lambda f: J(os.path.join(D, 'data', f)); bad = []
-LG = {l: J(os.path.join(O, l + '.json')) for l in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'epl', 'mls')}
+LG = {l: J(os.path.join(O, l + '.json')) for l in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'mlb', 'epl', 'mls')}
 def ok(c, msg): print(('ok   ' if c else 'FAIL ') + msg); c or bad.append(msg)
-for l, (lo, hi) in dict(nfl=(32, 32), cfb=(125, 145), nba=(30, 30), cbb=(350, 375), nhl=(32, 32), epl=(20, 20), mls=(28, 32)).items():
+for l, (lo, hi) in dict(nfl=(32, 32), cfb=(125, 145), nba=(30, 30), cbb=(350, 375), nhl=(32, 32), mlb=(30, 30), epl=(20, 20), mls=(28, 32)).items():
     T = LG[l]['teams']; U = [u['key'] for u in LG[l]['units']]; ok(lo <= len(T) <= hi, f'{l}: {len(T)} teams')
     miss = [t['abbr'] for t in T.values() if any(not isinstance(t['u'].get(u), list) for u in U)]; ok(len(miss) <= .03 * len(T), f'{l}: every team rated in every area ({len(miss)} missing)')
 def cmp(name, pairs, tol=0, share=.9):
@@ -24,6 +24,9 @@ for l, k, tol in (('nfl', 'PTS/G', 1.5), ('nba', 'PPG', 1.5), ('cbb', 'PPG', 2.5
             for s in x['stats']:
                 if s[0] == k: P += [(by[a]['m'][m][0], float(v)) for a, v in zip(x['teams'], s[1:]) if a in by]
     if len(P) >= 6: cmp(f'{l.upper()} scoring vs Fox Sports', P, tol, .85)
+D2 = dash('mlb_dsplits.json')['teams']; cmp('MLB runs per game vs ESPN season splits', [(t['m']['rpg'][0], D2[i]['off_runs']['v']) for i, t in LG['mlb']['teams'].items() if i in D2], .15)
+cmp('MLB runs allowed per game vs ESPN season splits', [(t['m']['ra'][0], D2[i]['runs_allowed']['v']) for i, t in LG['mlb']['teams'].items() if i in D2], .25)
+cmp('MLB games played: 162 each', [(sum(map(int, t['form']['rec']['all'].split('-'))), 162) for t in LG['mlb']['teams'].values()], 2) if LG['mlb']['through'][5:] > '09-25' else None   # once the regular season is over
 import numpy as np
 for l, k in (('nfl', 'QB.pass_yds'), ('nfl', 'WR.rec_yds'), ('nba', 'G.pts'), ('cbb', 'G.pts')):   # the schedule fix should nudge the raw ranks, not scramble them
     p, q = k.split('.'); R = dash(l + '_dvp.json')['teams']; P = [(t['vsp'][k], R[i][p][q]['rank']) for i, t in LG[l]['teams'].items() if k in (t.get('vsp') or {}) and i in R]

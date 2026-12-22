@@ -149,3 +149,33 @@ a{color:inherit}
 @media(max-width:380px){.side{padding-inline:8px;column-gap:8px}.side .plate{width:40px;height:40px}.side .plate .logo{width:31px;height:31px;font-size:12px}.side p{font-size:13px}}
 .mtag.avg b{color:var(--ink)}
 @media(max-width:380px){.st{gap:6px;justify-content:space-between}.st b{font-size:17px}.st div{font-size:11.5px;font-stretch:70%}}
+
+/* fighters and golfers: a round headshot over their initials */
+.fx{width:34px;height:34px;border-radius:50%;background:var(--track);color:var(--mute);display:grid;place-items:center;position:relative;overflow:hidden;font-size:11px;font-weight:750;flex:none}
+.fx img{position:absolute;width:150%;left:-25%;top:1px;height:auto}
+.side .plate .fx.big{width:50px;height:50px;font-size:15px;background:#fff;color:#15202A}
+.sc.pc{font-size:19px}
+.card.gc{grid-template-columns:1fr}
+.gt{font-size:19px;font-weight:750;font-stretch:78%;line-height:1.1;margin:0 0 4px}
+.r3s{display:inline-flex;gap:4px;vertical-align:middle;margin-left:4px}
+.r3{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;font-style:normal;font-weight:750;font-size:13px;background:var(--track);color:var(--mute)}
+.r3.W{background:var(--c);color:#fff}
+.hw{display:flex;gap:2px;height:12px;margin-bottom:6px}
+.hw span{min-width:0;background:var(--c)}.hw .d{opacity:.55}.hw .o{opacity:.25}
+.ghero{background:var(--ink);color:var(--bg);padding:22px 16px 20px}
+.ghero h1,.ghero p{max-width:1240px;margin:0 auto}
+.ghero h1{font-size:clamp(28px,7vw,46px);line-height:1;font-weight:800;font-stretch:70%;text-wrap:balance}
+.ghero p{margin-top:8px;font-weight:550;font-size:14px}
+.gpk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.gsel{display:grid;gap:4px;font-size:13px;min-width:0}
+.gsel select{font:inherit;font-size:16px;font-weight:650;min-height:46px;border-radius:8px;border:1px solid var(--line);border-left:6px solid var(--a);background:var(--card);color:var(--ink);padding:0 8px;width:100%}
+.gpk .gsel+.gsel select{border-left-color:var(--h)}
+.box.gl{padding:0;margin-top:12px;overflow:hidden}
+.gtab{width:100%;border-collapse:collapse;font-size:15px}
+.gtab th{font-weight:450;color:var(--mute);font-size:12.5px;padding:11px 8px 8px;text-align:right}
+.gtab td{padding:11px 8px;text-align:right;border-top:1px solid var(--line)}
+.gtab .nm{text-align:left;font-weight:600;width:100%}
+.gtab td:first-child,.gtab th:first-child{text-align:left;color:var(--mute);padding-left:14px;white-space:nowrap}
+.gtab td:last-child,.gtab th:last-child{padding-right:14px}
+.gtab tr[data-gpick]{cursor:pointer}.gtab tr[data-gpick]:hover{background:var(--press)}
+.gtab tr[aria-pressed=true] .nm{box-shadow:inset 4px 0 var(--ink);padding-left:12px}

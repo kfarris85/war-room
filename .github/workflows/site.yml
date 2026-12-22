@@ -33,7 +33,7 @@ jobs:
       - run: pip install -q numpy pandas pyarrow
       - name: Start from what is live now (keeps coaches, colors and results if a source is down)
         run: |
-          for f in nfl cfb nba cbb nhl epl mls slate coaches results_nhl; do
+          for f in nfl cfb nba cbb nhl mlb epl mls slate coaches results_nhl; do
             curl -fsS -m 30 -o /tmp/x.json "https://kfarris85.github.io/${GITHUB_REPOSITORY#*/}/data/$f.json" && python3 -c "import json;json.load(open('/tmp/x.json'))" && cp /tmp/x.json "data/$f.json" || true
           done
       - name: Build

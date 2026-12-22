@@ -17,9 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); STUDY = json.load(open(os.pat
 NOW = dt.datetime.now(dt.timezone.utc); CT = NOW - dt.timedelta(hours=6); TODAY = CT.date()
 FALL = TODAY.year if TODAY.month >= 7 else TODAY.year - 1          # season that started last fall
 PATH = {'nfl': 'football/nfl', 'cfb': 'football/college-football', 'nba': 'basketball/nba', 'cbb': 'basketball/mens-college-basketball',
-        'nhl': 'hockey/nhl', 'epl': 'soccer/eng.1', 'mls': 'soccer/usa.1'}
+        'nhl': 'hockey/nhl', 'mlb': 'baseball/mlb', 'epl': 'soccer/eng.1', 'mls': 'soccer/usa.1'}
 CORE = {k: v.replace('/', '/leagues/') for k, v in PATH.items()}
-CSEASON = {'nfl': FALL, 'cfb': FALL, 'nba': FALL + 1, 'cbb': FALL + 1, 'nhl': FALL + 1, 'epl': FALL, 'mls': TODAY.year}
+CSEASON = {'nfl': FALL, 'cfb': FALL, 'nba': FALL + 1, 'cbb': FALL + 1, 'nhl': FALL + 1, 'mlb': TODAY.year if TODAY.month >= 3 else TODAY.year - 1, 'epl': FALL, 'mls': TODAY.year}
 log = lambda *a: print(*a, flush=True)
 jl = lambda p, d=None: json.load(open(p)) if os.path.exists(p) else d
 dash = lambda f, d=None: jl(os.path.join(DASH, 'data', f), {} if d is None else d)
@@ -121,9 +121,20 @@ SOCM = {
  'fts': M('Failed to score', 'off', 'off', 0, 0, '%', 'Matches without a goal', lvl=1),
  'dff': M('Defense rating', 'def', 'def', 0, 2, '', 'Goals allowed per game vs an average attack, from the goal model', lvl=3), 'ga': M('Goals allowed', 'def', 'def', 0, 2, '', 'Per game this season', lvl=2), 'ga6': M('Goals allowed, last 6', 'def', 'def', 0, 2, '', 'Per game', lvl=1),
  'cs': M('Clean sheets', 'def', 'def', 1, 0, '%', 'Matches without conceding', lvl=1), 'ppg': M('Points per match', 'basic', 'both', 1, 2, '', 'Three for a win, one for a draw', lvl=0)}
+MLBM = {
+ 'rpg': M('Runs per game', 'off', 'off', 1, 2, '', 'Season average', lvl=3), 'obp': M('On-base rate', 'off', 'off', 1, 3, '', 'Hits plus walks per plate appearance', lvl=3),
+ 'hrg': M('Home runs per game', 'off', 'off', 1, 2, '', 'Season average', lvl=2), 'avg': M('Batting average', 'off', 'off', 1, 3, '', 'Hits per at-bat', lvl=1),
+ 'bbg': M('Walks per game', 'off', 'off', 1, 2, '', 'Drawn by the hitters', lvl=1), 'kg': M('Strikeouts per game', 'off', 'off', 0, 2, '', 'By the hitters. Fewer is better', lvl=1),
+ 'spera': M('Starters\u2019 ERA', 'sp', 'def', 0, 2, '', 'Earned runs per 9 innings by the starting pitchers', lvl=3), 'spip': M('Innings per start', 'sp', 'def', 1, 2, '', 'How deep the starters go. Fewer innings means more bullpen', lvl=2),
+ 'spk9': M('Starters\u2019 strikeouts per 9', 'sp', 'def', 1, 2, '', 'Season rate', lvl=2), 'sph9': M('Starters\u2019 hits allowed per 9', 'sp', 'def', 0, 2, '', 'Season rate', lvl=1),
+ 'bpera': M('Bullpen ERA', 'bp', 'def', 0, 2, '', 'Earned runs per 9 innings by the relievers', lvl=3), 'bpk9': M('Bullpen strikeouts per 9', 'bp', 'def', 1, 2, '', 'Season rate', lvl=1),
+ 'bph9': M('Bullpen hits allowed per 9', 'bp', 'def', 0, 2, '', 'Season rate', lvl=1),
+ 'rs': M('Runs per game', 'basic', 'off', 1, 2, '', 'Season average', lvl=0), 'ra': M('Runs allowed per game', 'basic', 'def', 0, 2, '', 'Season average', lvl=0), 'h9': M('Hits allowed per 9', 'basic', 'def', 0, 2, '', 'Whole staff', lvl=0),
+ 'hr9': M('Home runs allowed per 9', 'basic', 'def', 0, 2, '', 'Whole staff', lvl=0), 'bb9': M('Walks allowed per 9', 'basic', 'def', 0, 2, '', 'Whole staff', lvl=0),
+ 'k9': M('Strikeouts per 9', 'basic', 'def', 1, 2, '', 'Whole staff', lvl=0)}
 MLSX = {'xgf': M('Expected goals', 'off', 'off', 1, 2, '', 'Chance quality created per match', lvl=3), 'xga': M('Expected goals allowed', 'def', 'def', 0, 2, '', 'Chance quality given up per match', lvl=3), 'tsr': M('Shot share', 'off', 'both', 1, 1, '%', 'Share of all shots in their matches', lvl=2)}
 
-AB = {'off': 'Off', 'def': 'Def', 'st': 'ST', 'to': 'TO', 'line': 'Line', 'reb': 'Reb', 'ft': 'FT', 'pp': 'PP', 'pk': 'PK', 'g': 'Goal'}
+AB = {'off': 'Off', 'def': 'Def', 'st': 'ST', 'to': 'TO', 'line': 'Line', 'reb': 'Reb', 'ft': 'FT', 'pp': 'PP', 'pk': 'PK', 'g': 'Goal', 'sp': 'SP', 'bp': 'Pen'}
 U = lambda *a: [dict(key=k, label=l, ab=AB[k], tip=t) for k, l, t in a]
 LG = {
  'nfl': dict(label='NFL', metrics=NFLM, edge='points', units=U(('off','Offense','Passing, running, third downs, big plays'),('def','Defense','Stopping the pass, the run and big plays'),('st','Special teams','Kicks, punts and returns'),('to','Turnovers','Protecting the ball and taking it away'),('line','Pass rush and protection','Sacks made and allowed')),
@@ -135,9 +146,11 @@ LG = {
  'nhl': dict(label='NHL', metrics=NHLM, edge='goals', units=U(('off','5-on-5 offense','Quality chances created'),('def','5-on-5 defense','Quality chances allowed'),('pp','Power play','Scoring with the extra man'),('pk','Penalty kill','Holding on when short-handed'),('g','Goaltending','Saves above what the shots deserved')),
    clash=[('xgf','xga','5-on-5 chances'),('hdf','hda','High-danger shots'),('pp','pk','Power play vs penalty kill'),('fin','gsax','Finishing vs goaltending')]),
  'epl': dict(label='Premier League', metrics=SOCM, edge='goals', units=U(('off','Attack','Scoring'),('def','Defense','Keeping goals out')), clash=[('att','dff','Goal model rating'),('gf','ga','Goals this season'),('gf6','ga6','Goals, last 6'),('fts','cs','Blanks vs clean sheets')])}
+LG['mlb'] = dict(label='MLB', metrics=MLBM, edge='runs', units=U(('off','Lineup','Getting on base, power and scoring'),('sp','Starting pitching','Earned runs and depth from the starters'),('bp','Bullpen','Earned runs from the relievers')),
+   clash=[('rpg','ra','Scoring runs'),('obp','h9','Getting on base'),('hrg','hr9','Power'),('bbg','bb9','Plate discipline'),('kg','k9','Strikeouts'),('avg','sph9','Hits off the starter')])
 LG['cbb'] = {**LG['nba'], 'label': 'College basketball'}
 LG['mls'] = {**LG['epl'], 'label': 'MLS', 'metrics': {**SOCM, **MLSX}, 'clash': [('xgf','xga','Expected goals')] + LG['epl']['clash']}
-HOW = {'nfl': 'tested', 'nba': 'tested', 'cbb': 'tested', 'cfb': 'SP+ ratings, which are already in points', 'nhl': 'MoneyPuck expected goals, converted to goals per game and pulled toward average', 'epl': 'your Dixon-Coles goal model', 'mls': 'your Dixon-Coles goal model'}
+HOW = {'nfl': 'tested', 'nba': 'tested', 'cbb': 'tested', 'cfb': 'SP+ ratings, which are already in points', 'nhl': 'MoneyPuck expected goals, converted to goals per game and pulled toward average', 'mlb': 'season run rates from box scores, pulled toward average', 'epl': 'your Dixon-Coles goal model', 'mls': 'your Dixon-Coles goal model'}
 
 # ------------------------------------------------------------------ shared builders
 def finish(lg, teams, through):
@@ -166,7 +179,7 @@ def finish(lg, teams, through):
             if not t.get(k) and o.get(k): t[k] = o[k]
         if lg == 'nhl' and not t.get('form') and o.get('form'): t['form'] = o['form']
     st = STUDY.get(lg); out = dict(league=lg, label=cfg['label'], updated=NOW.isoformat(timespec='seconds'), through=str(through), edge=cfg['edge'], how=HOW[lg], units=cfg['units'], clash=cfg['clash'], metrics=mets,
-        home={'nfl': STUDY['nfl']['homeEdge'], 'nba': STUDY['nba']['homeEdge'], 'cbb': STUDY['cbb']['homeEdge'], 'cfb': 2.5, 'nhl': .2, 'epl': .24, 'mls': .3}[lg],
+        home={'nfl': STUDY['nfl']['homeEdge'], 'nba': STUDY['nba']['homeEdge'], 'cbb': STUDY['cbb']['homeEdge'], 'cfb': 2.5, 'nhl': .2, 'mlb': .15, 'epl': .24, 'mls': .3}[lg],
         vn=VN.get(lg), pstudy=PSTUDY.get(lg, {}).get('pos', {}).get('ALL'),
         study={k: st[k] for k in ('games', 'seasons', 'heldOut', 'heldOutGames', 'winners', 'homeTeam')} if st else None, teams=teams)
     if not teams: raise RuntimeError('no teams')
@@ -207,7 +220,7 @@ def hist(teams, lg, key=lambda i, t: i):
         h = H.get(key(i, t)) or []
         if h: pick = sorted(set(list(range(len(h) - 1, -1, -3)))); t['hist'] = [[h[j][0], h[j][1]] for j in pick]; t['power'] = [h[-1][1], h[-1][2]]
 
-VN, VSK = {}, {'nfl': 4, 'cfb': 4, 'nba': 32, 'cbb': 4, 'nhl': 32}            # ranked teams per position; games of "average" mixed in (player_study.py)
+VN, VSK = {}, {'nfl': 4, 'cfb': 4, 'nba': 32, 'cbb': 4, 'nhl': 32}            # no MLB: hitters face a pitcher, not a position            # ranked teams per position; games of "average" mixed in (player_study.py)
 def bucket(lg, p):
     p = (p or '').upper()
     if lg in ('nfl', 'cfb'): return {'FB': 'RB', 'HB': 'RB'}.get(p, p)
@@ -267,6 +280,13 @@ def players(lg, teams):
             for k, p in enumerate(sorted(act, key=lambda p: -av(P[p], 3) * min(1, len(P[p]) / max(1, .35 * gp[tid])))[:6]):
                 r = P[p]; out.append(card(p, r, ['Top scorer', 'Second scorer', 'Third scorer', 'Fourth scorer', 'Fifth scorer', 'Sixth scorer'][k], [['Pts', fx(av(r, 3))], ['Reb', fx(av(r, 4))], ['Ast', fx(av(r, 5))], ['Min', fx(av(r, 2), 0)]], 3, 'points', [b((r[-1][1][1] or 'F').upper()), 'pts']))
             for p, r in P.items(): use[p] = av(r, 2)
+        elif lg == 'mlb':
+            bat = [p for p in act if (P[p][-1][1][1] or '') not in ('SP', 'RP')]; tot = lambda p, i: sum(float(r[i] or 0) for _, r in P[p])
+            pa = lambda p: tot(p, 2) + tot(p, 7); val_ = lambda p: (tot(p, 3) + tot(p, 7) + 1.5 * tot(p, 6) + .5 * tot(p, 4)) / max(1, pa(p)) * min(1, pa(p) / 250)
+            for k, p in enumerate(sorted((p for p in bat if pa(p) >= 60), key=lambda p: -val_(p))[:4]):
+                r = P[p]; ab, h, bb = tot(p, 2), tot(p, 3), tot(p, 7)
+                out.append(card(p, r, ['Top bat', 'Second bat', 'Third bat', 'Fourth bat'][k], [['AVG', f'{h / ab:.3f}'.lstrip('0') if ab else '.000'], ['OBP', f'{(h + bb) / max(1, ab + bb):.3f}'.lstrip('0')], ['HR', fx(tot(p, 6), 0)], ['RBI', fx(tot(p, 5), 0)]], 3, 'hits'))
+            for p, r in P.items(): use[p] = (tot(p, 2) + tot(p, 9) / 3) / max(1, len(r))
         else:
             sk = [p for p in act if (P[p][-1][1][1] or '') != 'G']; pt = lambda p: av(P[p], 3) + av(P[p], 4)
             for k, p in enumerate(sorted(sk, key=lambda p: -pt(p) * min(1, len(P[p]) / max(1, .35 * gp[tid])))[:4]):
@@ -277,7 +297,7 @@ def players(lg, teams):
                 if sv + ga: c = card(p, r, 'Goalie', [['Save %', f'{sv / (sv + ga):.3f}'.lstrip('0')], ['GAA', fx(ga / mi * 60, 2)], ['Starts', len(r)]], 7, 'goals allowed'); out.append(c)
             for p, r in P.items(): use[p] = av(r, 2)
         t['players'] = out
-    vs_position(lg, teams, G, pos2)
+    if lg in VSK: vs_position(lg, teams, G, pos2)
     return use
 
 def injuries(lg, teams, use):
@@ -290,7 +310,7 @@ def injuries(lg, teams, use):
         if p in use: pid.setdefault(n, p)
     for x in I.values():
         if x['status'] not in ('Active',) and x['teamId'] in teams: out[x['teamId']].append([x['name'], x['pos'], x['status']])
-    if not I and lg in ('nhl', 'epl', 'mls'):
+    if not I and lg in ('nhl', 'mlb', 'epl', 'mls'):
         for t in ((espn(f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/injuries') or {}).get('injuries') or []):
             for x in t.get('injuries') or []:
                 if str(t.get('id')) in teams: a = x.get('athlete') or {}; out[str(t['id'])].append([a.get('displayName', '?'), (a.get('position') or {}).get('abbreviation', ''), x.get('status', '')])
@@ -450,6 +470,53 @@ def nhl():
         p = P.get(nh.get(t['abbr'], t['abbr'])); t['power'] = [p['net'], p['rank']] if p else None
     decorate('nhl', teams); use = players('nhl', teams); injuries('nhl', teams, use); coaches('nhl', teams, slate_ids('nhl')); finish('nhl', teams, dash('nhl/power.json').get('through')); HOCKEYISH[0] = False
 
+MLBT = json.load(open(os.path.join(HERE, 'mlb_teams.json')))
+def mlb():
+    """Team rates from the dashboard's box scores and ESPN season splits. Starters and bullpen are split by who threw first."""
+    C = dash('mlb_box_cache.json'); G = C.get('games') or {}; names = C.get('names') or {}; DS = dash('mlb_dsplits.json').get('teams') or {}
+    if not G: raise RuntimeError('no MLB box scores')
+    yr = max(g['d'][:4] for g in G.values()); G = {k: g for k, g in G.items() if g['d'][:4] == yr}
+    T = collections.defaultdict(lambda: collections.Counter()); gl = []; starts = collections.defaultdict(list); n = collections.Counter()
+    for gid, g in sorted(G.items(), key=lambda kv: kv[1]['d']):
+        if any(n[t] >= 162 for t in g['t']): continue                  # a team's 163rd game on is the postseason: records and rates are regular season only
+        if len(g['t']) == 2 and len({sum(float(r[4] or 0) for r in x['p'] if r[1] not in ('SP', 'RP')) for x in g['t'].values()}) == 1: continue   # box score doesn't add up
+        for t in g['t']: n[t] += 1
+        d = f"{g['d'][:4]}-{g['d'][4:6]}-{g['d'][6:]}"; runs = {}
+        for tid, x in g['t'].items():
+            t = T[tid]; t['g'] += 1; runs[tid] = sum(float(r[4] or 0) for r in x['p'] if r[1] not in ('SP', 'RP'))
+            for r in x['p']:
+                if r[1] in ('SP', 'RP'):
+                    s = 'sp' if r[1] == 'SP' else 'bp'; t[s + 'o'] += r[9] or 0; t[s + 'er'] += r[11] or 0; t[s + 'k'] += r[10] or 0; t[s + 'h'] += r[12] or 0
+                    if s == 'sp': t['gs'] += 1; starts[r[0]].append((d, tid, x.get('opp'), r))
+                else: t['ab'] += r[2] or 0; t['h'] += r[3] or 0; t['hr'] += r[6] or 0; t['bb'] += r[7] or 0; t['k'] += r[8] or 0
+        if len(runs) == 2 and g.get('h') in runs:
+            a = next(i for i in runs if i != g['h']); gl.append(dict(d=d, h=g['h'], a=a, hs=runs[g['h']], **{'as': runs[a]}))
+            T[g['h']]['ra'] += runs[a]; T[a]['ra'] += runs[g['h']]; T[g['h']]['r'] += runs[g['h']]; T[a]['r'] += runs[a]
+    rate = lambda t, k, o, m=27: m * t[k] / t[o] if t[o] else None
+    pk = collections.defaultdict(lambda: [0, 0, 0, 0])                 # park: runs per game at home vs on the road, half weight, half the games at home
+    for x in gl: pk[x['h']][0] += x['hs'] + x['as']; pk[x['h']][1] += 1; pk[x['a']][2] += x['hs'] + x['as']; pk[x['a']][3] += 1
+    env = {i: 1 + ((v[0] / v[1]) / (v[2] / v[3]) - 1) * .5 * .5 if v[1] and v[3] else 1 for i, v in pk.items()}
+    L = {k: sum(t[k] for t in T.values()) for k in ('spo', 'sper', 'bpo', 'bper', 'g', 'r')}; lsp, lbp = 27 * L['sper'] / L['spo'], 27 * L['bper'] / L['bpo']; lr = L['r'] / L['g']
+    teams = {}
+    for i, b in MLBT.items():
+        t = T.get(i)
+        if not t or not t['g']: continue
+        x = DS.get(i) or {}; v = lambda k: (x.get(k) or {}).get('v'); g = t['g']
+        spera, bpera = rate(t, 'sper', 'spo'), rate(t, 'bper', 'bpo'); spi, bpi = t['spo'] / 3 / g, t['bpo'] / 3 / g
+        mm = {'rpg': t['r'] / g, 'obp': (t['h'] + t['bb']) / max(1, t['ab'] + t['bb']), 'hrg': t['hr'] / g, 'avg': t['h'] / max(1, t['ab']), 'bbg': t['bb'] / g, 'kg': t['k'] / g,
+              'spera': spera, 'spip': t['spo'] / 3 / max(1, t['gs']), 'spk9': rate(t, 'spk', 'spo'), 'sph9': rate(t, 'sph', 'spo'), 'bpera': bpera, 'bpk9': rate(t, 'bpk', 'bpo'), 'bph9': rate(t, 'bph', 'bpo'),
+              'rs': t['r'] / g, 'ra': t['ra'] / g, 'h9': v('hits_allowed'), 'hr9': v('hr_allowed'), 'bb9': v('bb_allowed'), 'k9': v('k_per9')}
+        # runs per game against an average team; a full season is a big sample, so the pulls toward average are light
+        e = env.get(i, 1); u = {'off': (t['r'] / g / e - lr) * .8, 'sp': (lsp - spera / e) * spi / 9 * .65 if spera is not None else None, 'bp': (lbp - bpera / e) * bpi / 9 * .5 if bpera is not None else None}
+        teams[i] = dict(**{k: b[k] for k in ('abbr', 'name', 'short', 'color', 'alt', 'conf')}, logo=f"https://a.espncdn.com/i/teamlogos/mlb/500/{b['abbr'].lower()}.png", m={k: num(z) for k, z in mm.items()}, u=u)
+    add_form(teams, gl)
+    for k, t in enumerate(sorted(teams.values(), key=lambda t: -sum(z or 0 for z in t['u'].values())), 1): t['power'] = [rd(sum(z or 0 for z in t['u'].values()), 2), k]
+    for pid, S_ in starts.items():                                  # each team's starters: the page shows tonight's from ESPN's probables
+        tid = S_[-1][1]; R = [s for s in S_ if s[1] == tid]; o = sum(s[3][9] for s in R); er = sum(s[3][11] for s in R)
+        if tid in teams and len(R) >= 3 and o: teams[tid].setdefault('sps', {})[pid] = dict(n=names.get(pid, '?'), gs=len(R), era=rd(27 * er / o, 2), ip=rd(o / 3 / len(R), 1), k9=rd(27 * sum(s[3][10] for s in R) / o, 1),
+            h9=rd(27 * sum(s[3][12] for s in R) / o, 1), l5=[[int(s[3][11]), s[2], s[0].replace('-', '')] for s in R[-5:]])
+    use = players('mlb', teams); injuries('mlb', teams, use); coaches('mlb', teams, slate_ids('mlb')); finish('mlb', teams, max(g['d'] for g in gl))
+
 def espn_results(lg, start):
     p = os.path.join(OUT, f'results_{lg}.json'); C = jl(p, {}) or {}; d = max(start, TODAY - dt.timedelta(days=9)) if len(C) > 50 else start; fresh = False
     while d <= TODAY:
@@ -514,7 +581,7 @@ def slate():
     json.dump(dict(updated=NOW.isoformat(timespec='seconds'), games=out), open(os.path.join(OUT, 'slate.json'), 'w'), separators=(',', ':')); log('slate:', len(out), dict(collections.Counter(g['lg'] for g in out)))
 
 # ------------------------------------------------------------------ one small file for the dashboard's Matchup cards
-EVEN = dict(nfl=.25, nba=.3, cbb=.4, cfb=.6, nhl=.03, epl=.06, mls=.06)   # same "too close to call" limits as app.js
+EVEN = dict(nfl=.25, nba=.3, cbb=.4, cfb=.6, nhl=.03, mlb=.08, epl=.06, mls=.06)   # same "too close to call" limits as app.js
 def cards():
     out = {}
     for l in PATH:
@@ -528,7 +595,7 @@ def cards():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); os.makedirs(PQ, exist_ok=True); bad = []
-    for f in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'epl', 'mls', 'slate', 'cards'):
+    for f in ('nfl', 'cfb', 'nba', 'cbb', 'nhl', 'mlb', 'epl', 'mls', 'slate', 'cards'):
         if ONLY and f not in ONLY: continue
         try: globals()[f]()
         except Exception: bad.append(f); log(f'!! {f} failed, old file kept'); traceback.print_exc(); HOCKEYISH[0] = False
