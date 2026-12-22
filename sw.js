@@ -1,5 +1,5 @@
 // Opens with the last data it saw when signal is bad. Network first, but a stalled request gives way to the saved copy after 4 s; ESPN and other sites are never touched. Bump CACHE on every release.
-const CACHE='mr-v11',SHELL=['./','index.html','app.css','app.js','fonts/archivo.woff2','manifest.webmanifest','icons/icon-192.png'];
+const CACHE='mr-v12',SHELL=['./','index.html','app.css','app.js','fonts/archivo.woff2','manifest.webmanifest','icons/icon-192.png'];
 // files the page asks for as app.js?v=N are saved by that exact name too: the browser may serve them from memory without asking here
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE),add=u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{});await Promise.all(SHELL.map(add));
   const p=await c.match('index.html');if(p)await Promise.all([...(await p.text()).matchAll(/(?:href|src)="([^":]+\?v=[^"]+)"/g)].map(m=>add(m[1])))})());self.skipWaiting()});
