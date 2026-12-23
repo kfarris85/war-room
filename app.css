@@ -179,3 +179,8 @@ a{color:inherit}
 .gtab td:last-child,.gtab th:last-child{padding-right:14px}
 .gtab tr[data-gpick]{cursor:pointer}.gtab tr[data-gpick]:hover{background:var(--press)}
 .gtab tr[aria-pressed=true] .nm{box-shadow:inset 4px 0 var(--ink);padding-left:12px}
+
+/* regulars on the injury report, and when the numbers were last rebuilt */
+.foot.hurt{padding-top:5px}.hurt i{font-style:normal;font-weight:650;color:var(--bad);margin-right:3px}
+p.hurt.box{padding:12px 16px;margin:14px 0}
+.upd{margin-top:12px}

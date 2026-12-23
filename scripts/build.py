@@ -172,6 +172,11 @@ def finish(lg, teams, through):
         mean = float(np.mean(vals))
         for pos, (i, v) in enumerate(sorted(((i, t['u'][u['key']]) for i, t in teams.items() if t['u'].get(u['key']) is not None), key=lambda x: -x[1]), 1): teams[i]['u'][u['key']] = [round(v - mean, 2), pos]
         u['n'] = len(vals)
+    tot = {i: round(sum(v[0] for v in t['u'].values() if isinstance(v, list)), 2) for i, t in teams.items() if any(isinstance(v, list) for v in t['u'].values())}
+    for k, i in enumerate(sorted(tot, key=lambda i: -tot[i]), 1): teams[i]['rk'] = [tot[i], k]      # same numbers as the edges, so the two can't disagree
+    for t in teams.values():                                      # everyone on the Players tab counts as a regular
+        for c in t.get('players') or []:
+            if c['role'] != 'Kicker': t.setdefault('reg', {}).setdefault(c['n'], 1)
     old = jl(os.path.join(OUT, lg + '.json'), {}) or {}
     for i, t in teams.items():                                   # ESPN down: keep what we had
         o = (old.get('teams') or {}).get(i) or {}
@@ -297,6 +302,9 @@ def players(lg, teams):
                 if sv + ga: c = card(p, r, 'Goalie', [['Save %', f'{sv / (sv + ga):.3f}'.lstrip('0')], ['GAA', fx(ga / mi * 60, 2)], ['Starts', len(r)]], 7, 'goals allowed'); out.append(c)
             for p, r in P.items(): use[p] = av(r, 2)
         t['players'] = out
+        # regulars, by name: who counts as a key injury. In at least a third of the team's games, with a real share of the work
+        kp = lambda p: (P[p][-1][1][1] or pos2.get(p) or '').upper(); lim = lambda p: 12 if kp(p) == 'QB' else 4 if lg in ('nfl', 'cfb') else 24 if lg in ('nba', 'cbb') else 3 if lg == 'mlb' else 17
+        t['reg'] = {names[p]: rd(use.get(p, 0), 1) for p, r in P.items() if p in names and len(r) >= .33 * gp[tid] and use.get(p, 0) >= lim(p) and not (lg == 'nhl' and kp(p) == 'G') and not (lg == 'mlb' and kp(p) in ('SP', 'RP'))}
     if lg in VSK: vs_position(lg, teams, G, pos2)
     return use
 

@@ -1,0 +1,42 @@
+name: War Room Clock
+# Keeps "Build and deploy" on time; see scripts/clock.py. The schedule only restarts the chain if it ever breaks.
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'schedule' && format('clock-check-{0}', github.run_id) || 'clock' }}
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start a Clock only if none is running or waiting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh run list -R "${{ github.repository }}" --workflow clock.yml -L 20 --json event,status \
+                -q '[.[] | select(.event != "schedule" and .status != "completed")] | length')
+          if [ "${n:-0}" -gt 0 ]; then echo "a Clock is already running"; exit 0; fi
+          gh workflow run clock.yml -R "${{ github.repository }}" --ref main
+  clock:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start builds on time
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/clock.py
+      - name: Phone alert if the clock failed
+        if: failure()
+        run: |
+          curl -s -m 20 -H "Title: War Room Clock failed" -H "Priority: high" -H "Tags: warning" \
+            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://ntfy.sh/kfarris-models-47a9150568a2" || true
