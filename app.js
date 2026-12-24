@@ -82,7 +82,7 @@ const netOf=(g,E)=>E.tot+(g.neu?0:E.D.home||0);
 const srank=t=>t.rk?`${t.rec?', ':''}stats ${ORD(t.rk[1])}`:'';
 function card(g){const A=team(g,'a'),H=team(g,'h'),E=edges(g),sc=g.st!=='pre'&&g.a.sc!=null,ap=g.p!=null&&!NOODDS?100-g.p-(g.dr||0):null,pre=g.st==='pre'&&ap!=null,
   row=(t,o,p)=>`<div class="tm ${g.st==='post'&&sc&&t.sc<o.sc?'lost':''}">${logo(t)}<div><strong>${t.rank?t.rank+' ':''}${esc(t.short)}</strong><small>${esc(t.rec)}${srank(t)}</small></div><span class="sc${pre?' pc':''}">${sc?t.sc:pre?pc(p):''}</span></div>`;
-  let say='';if(ap!=null){const w=Math.max(ap,g.p,g.dr||0),n=Math.abs(ap-g.p)<1?'an even game':w===g.dr?`draw ${pc(g.dr)}`:`${ap>g.p?A.abbr:H.abbr} ${pc(w)}`;say=`Your model${g.st==='pre'?'':' before the game'}: <b>${esc(n)}</b>${g.dr&&w!==g.dr&&g.st==='pre'?`, draw ${pc(g.dr)}`:''}. `}
+  let say='';if(ap!=null){const w=Math.max(ap,g.p,g.dr||0),n=Math.abs(ap-g.p)<1?'an even game':w===g.dr?`draw ${pc(g.dr)}`:`${ap>g.p?A.abbr:H.abbr} ${pc(w)}`;say=`Win chance${g.st==='pre'?'':' before the game'}: <b>${esc(n)}</b>${g.dr&&w!==g.dr&&g.st==='pre'?`, draw ${pc(g.dr)}`:''}. `}
   if(E){S._pro=/nfl|nba|nhl|mlb/.test(g.lg);const net=netOf(g,E),big=[...E.u].sort((x,y)=>Math.abs(y.d)-Math.abs(x.d))[0],bt=big.d>0?H:A;say+=`Season stats: ${Math.abs(net)<EVEN[g.lg]?'<b>dead even</b>':`<b>${esc((net>0?H:A).abbr)} by ${amt(net,E.D)}</b>`}${g.neu?'':`, counting home ${HOMEW(g)}`}. Biggest gap: ${esc(low(big.label))}, <b>${esc(bt.abbr)} ${amt(big.d,E.D).split(' ')[0]}</b>`}
   else if(S.D[g.lg])say+='No comparison: one of these teams is outside the stats database.';
   const hu=g.st==='post'?'':[hurtTxt(A,2),hurtTxt(H,2)].filter(Boolean).join('. ');

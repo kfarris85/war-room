@@ -1,0 +1,38 @@
+name: Relearn weights
+# Monthly: re-tests the stat weights behind every NFL, NBA and college basketball edge on this season's games, and
+# switches to new ones only if they clearly win on games neither set has seen (scripts/relearn.py). The next build uses them.
+on:
+  schedule:
+    - cron: '23 10 2 1-4,11,12 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: relearn, cancel-in-progress: false }
+jobs:
+  relearn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pandas pyarrow scikit-learn
+      - name: Test new weights against the live ones
+        run: python3 scripts/relearn.py _pq data/study.json || echo "RELEARN_FAILED=1" >> "$GITHUB_ENV"
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/study.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Weights re-tested $(TZ=America/Chicago date '+%Y-%m-%d')"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null; sleep 10; done; exit 1
+      - name: Fail if a league failed
+        if: env.RELEARN_FAILED == '1'
+        run: exit 1
+      - name: Phone alert if this run failed
+        if: failure() || cancelled()
+        run: |
+          curl -s -m 20 -H "Title: War Room relearn failed" -H "Priority: high" -H "Tags: warning" \
+            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

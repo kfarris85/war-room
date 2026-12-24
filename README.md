@@ -48,3 +48,5 @@ Statistical info, not betting advice.
 ## Used by the dashboard
 
 `data/cards.json` is a small file (about 35 KB) with each team's power rank and area ratings. The Game Center's Matchup view draws its cards from it and links here with `?from=dash`, which turns the back button into "Dashboard".
+
+**Self-learning:** once a month (workflow **Relearn weights**, `scripts/relearn.py`) the NFL, NBA and college basketball stat weights are re-tested on this season's games. New weights go live only if they clearly win on games neither set has seen. Each check is logged in `data/study.json` under `learn`.
