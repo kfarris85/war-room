@@ -150,5 +150,31 @@
    "ftr.off": 11.8,
    "ftr.def": 10.5
   }
- }
+ },
+ "learn": [
+  {
+   "lg": "nfl",
+   "date": "2026-12-24",
+   "season": 2026,
+   "games": 160,
+   "result": "waiting",
+   "why": "needs 200 games this season, has 160"
+  },
+  {
+   "lg": "nba",
+   "date": "2026-12-24",
+   "season": 2027,
+   "games": 212,
+   "result": "waiting",
+   "why": "needs 334 games this season, has 212"
+  },
+  {
+   "lg": "cbb",
+   "date": "2026-12-24",
+   "season": 2027,
+   "games": 837,
+   "result": "waiting",
+   "why": "needs 1000 games this season, has 837"
+  }
+ ]
 }
