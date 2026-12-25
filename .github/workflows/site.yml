@@ -57,9 +57,3 @@ jobs:
       - name: Report a league that failed to build (the site still went out with its last good numbers)
         if: steps.build.outcome == 'failure'
         run: exit 1
-      - name: Phone alert if this run failed
-        if: failure() || cancelled()
-        run: |
-          curl -s -m 20 -H "Title: War Room build failed" -H "Priority: high" -H "Tags: warning" \
-            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

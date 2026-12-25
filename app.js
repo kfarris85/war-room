@@ -5,7 +5,7 @@ const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-f
 const HEAD={nfl:'nfl',nba:'nba',nhl:'nhl',mlb:'mlb',cfb:'college-football',cbb:'mens-college-basketball'}, API='https://site.api.espn.com/apis/site/v2/sports/', SNAP=MR.snap||null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const S={DT:{},X:{},day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},miss:{},got:{},y:0};
-const DASH=/[?&]from=dash\b/.test(location.search), EMBED=/[?&]embed=1\b/.test(location.search);  // embed: shown inside the dashboard, which brings its own header and theme  // opened from a game card on the dashboard: Back goes there
+const DASH=/[?&]from=dash\b/.test(location.search), EMBED=/[?&]embed=1\b/.test(location.search);  // embed: shown inside the dashboard, which brings its own header  // opened from a game card on the dashboard: Back goes there
 const NOODDS=ls.get('mgc_noodds')==='1';            // the dashboard's "no odds" switch also hides them here
 const get=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const ET=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(d), dayOf=t=>t.length<11?t:ET(new Date(t)), today=()=>SNAP?SNAP.day:ET(new Date());
@@ -50,12 +50,11 @@ const team=(g,w)=>{const t=(S.D[g.lg]&&S.D[g.lg].teams[g[w].id])||{},e=g[w];retu
 const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4, gam=c=>c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055;
 function lab(h){const[r,g,b]=[0,2,4].map(i=>lin(parseInt(h.substr(i,2),16)/255)),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]}
 function hex([L,a,b]){const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>Math.round(255*Math.min(1,Math.max(0,gam(Math.max(0,v))))).toString(16).padStart(2,'0')).join('')}
-const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
 const okHex=c=>/^[0-9a-f]{6}$/i.test(c||''), hashC=s=>hex([.5,.11*Math.cos([...s].reduce((a,c)=>a*31+c.charCodeAt()|0,7)),.11*Math.sin([...s].reduce((a,c)=>a*31+c.charCodeAt()|0,7))]);
 function fit(c){const x=lab(c),d=dark();x[0]=d?Math.max(x[0],.64):Math.min(x[0],.62);return hex(x)}
 function pair(A,H){const c=t=>{const l=[t.color,t.alt].filter(okHex).filter(x=>{const L=lab(x)[0];return L<.96});return l.length?l:[hashC(t.abbr||'x')]},h0=c(H),a0=c(A),D=(p,q)=>{const x=lab(p),y=lab(q);return 100*Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
   let best=null;for(const[i,h]of h0.entries())for(const[j,a]of a0.entries()){const p=fit(a),q=fit(h),d=D(p,q),s=Math.min(d,24)-(i*5+j*3);if(!best||s>best.s)best={s,d,a:p,h:q}}
-  if(best.d<15){const x=lab(best.a);x[0]=dark()?.88:.36;x[1]*=.35;x[2]*=.35;best.a=hex(x);if(D(best.a,best.h)<15){const y=lab(best.h);y[0]=dark()?.64:.62;best.h=hex(y)}}
+  if(best.d<15){const x=lab(best.a);x[0]=.88;x[1]*=.35;x[2]*=.35;best.a=hex(x);if(D(best.a,best.h)<15){const y=lab(best.h);y[0]=dark()?.64:.62;best.h=hex(y)}}
   const on=c=>{const L=[0,2,4].map(i=>lin(parseInt(c.substr(i,2),16)/255)),y=.2126*L[0]+.7152*L[1]+.0722*L[2];return 1.05/(y+.05)>=4.5?'#fff':'#15202A'};
   return`--a:#${best.a};--h:#${best.h};--at:${on(best.a)};--ht:${on(best.h)}`}
 const logo=t=>`<span class="logo" style="background:#${okHex(t.color)?t.color:hashC(t.abbr)}">${esc(t.abbr)}${t.logo&&!SNAP?`<img src="${esc(t.logo)}" alt="" loading="lazy" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`:''}</span>`;
@@ -98,7 +97,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   else for(const l of L){if(cur!=='all'&&cur!==l)continue;let g=ev.filter(x=>x.lg===l);const big=g.length>16,o={in:0,pre:1,post:2};
     if(l==='ufc')g.sort((x,y)=>(y.st==='in')-(x.st==='in')||x.ord-y.ord);else g.sort((x,y)=>o[x.st]-o[y.st]||(big?strength(x)-strength(y):0)||(x.t<y.t?-1:1));const cap=cur==='all'?(big?6:99):(big?24:99),k=l+day,all=S.open[k]||g.length<=cap+2;
     body+=`<section><div class="lgh"><h2>${LG[l][0]}</h2><span class="mute">${l==='pga'?'':`${g.length} ${l==='ufc'?(g.length===1?'fight':'fights')+', '+esc(g[0].e.name):g.length===1?'game':'games'}`}${big?', best matchups first':''}</span></div><div class="grid">${(all?g:g.slice(0,cap)).map(cardOf).join('')}</div>${all?'':`<button class="more" data-more="${k}">Show all ${g.length} games</button>`}</section>`}
-  app.innerHTML=`<main class="wrap"><header class="top" id="wr-head">${EMBED?'<span style="flex:1"></span>':'<h1>War Room</h1>'}<button class="tbtn" data-go="#/how">How it works</button>${SNAP||EMBED?'':`<button class="tbtn" data-theme aria-label="Switch light or dark">${dark()?'Light':'Dark'}</button>`}</header>
+  app.innerHTML=`<main class="wrap"><header class="top" id="wr-head">${EMBED?'<span style="flex:1"></span>':'<h1>War Room</h1>'}<button class="tbtn" data-go="#/how">How it works</button></header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
   ${fresh(cur==='all'?L:[cur])}${body}<p class="note" style="padding:28px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
@@ -228,7 +227,7 @@ function fightPage(g,tab){const f=g.f,[A,H]=corners(f),E=fEdges(f),post=g.st==='
     const how=t=>{const k=t.ko||0,d=t.dec||0,o=Math.max(0,100-k-d);return`<div class="hw"><span style="flex:${k}" class="k"></span><span style="flex:${d}" class="d"></span><span style="flex:${o}" class="o"></span></div><p class="note">${Math.round(k)}% by KO or TKO, ${Math.round(d)}% by decision, ${Math.round(o)}% another way</p>`};
     pane=`<div class="two">${[A,H].map((t,i)=>`<div class="box" style="--c:var(--${i?'h':'a'})"><h4 class="h3" style="margin:12px 0 8px"><i class="sw ${i?'H':''}"></i>${esc(t.name)}</h4><p>Last 3, newest first: <span class="r3s">${chips(t)}</span></p><h4 class="h3" style="font-size:16px;margin:16px 0 8px">How the wins came</h4>${how(t)}<p class="note" style="margin:10px 0 12px">Record ${esc(t.rec||'n/a')}</p></div>`).join('')}</div>`}
   else{if(!E)pane='<p class="note">Fight stats for one of these fighters aren\u2019t posted yet.</p>';else{const n=E.u.length,lead=E.a===E.h?`Even: ${E.a} edges each`:`${esc((E.a>E.h?A:H).short)} has the edge in ${Math.max(E.a,E.h)} of ${n}`;
-    pane=`<h3 class="say">${lead}</h3>${f.why&&!NOODDS?`<p>${esc(f.why)}</p>`:''}<div class="box" style="margin-top:14px"><div class="ends"><span><i class="sw"></i>${esc(A.short)}</span><span>${esc(H.short)}<i class="sw H"></i></span></div>${E.u.map(x=>fRow(x,A,H)).join('')}</div><p class="note" style="margin-top:12px">UFC career numbers from ufcstats. Strikes and takedowns are per minute and per 15 minutes of cage time.</p>`}}
+    pane=`<h3 class="say">${lead}</h3>${f.why&&!NOODDS?`<p>${esc(f.why)}</p>`:''}<div class="box" style="margin-top:14px"><div class="ends"><span><i class="sw"></i>${esc(A.short)}</span><span>${esc(H.short)}<i class="sw H"></i></span></div>${E.u.map(x=>fRow(x,A,H)).join('')}</div><p class="note" style="margin-top:12px">UFC career numbers. Strikes and takedowns are per minute and per 15 minutes of cage time.</p>`}}
   app.innerHTML=`<main class="mu" style="${pair(A,H)}"><div class="mbar" id="wr-head">${BACK()}<span class="mute">UFC</span></div><h1 class="hide">${esc(A.name)} vs ${esc(H.name)}</h1><div class="hero">${side(A,'A')}${side(H,'H')}<div class="vs">${when}</div></div>
   <div class="wrap"><div class="facts">${win}<div class="fl">${fx.map(x=>`<span>${x}</span>`).join('')}</div></div><div class="bar"><div class="tabs" role="tablist">${FTABS.map(([k,n])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('')}</div></div><div class="pane" role="tabpanel">${pane}</div></div></main>`}
 
@@ -304,7 +303,7 @@ async function render(){const r=route(),me=++tok;if(r.how)return how();
   const L=[...new Set(S.ev[S.day].map(g=>g.lg))].filter(l=>!XL[l]&&stale(l));if(L.length||!S.X.inj){await Promise.allSettled([...L.map(league),injNow()]);if(me===tok){const y=scrollY;schedule();scrollTo(0,y)}}}
 function moved(){tipOff();const r=route();render().then(()=>{if(r.id||r.how)scrollTo(0,0)})}
 addEventListener('hashchange',moved);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-theme],[data-gpick],[data-fall]');if(!b||b===document.documentElement)return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-gpick],[data-fall]');if(!b||b===document.documentElement)return;const d=b.dataset;
   if(d.go){if(!route().id)S.y=scrollY;nav(d.go)}
   else if('back'in d){if(DASH&&!EMBED){history.length>1?history.back():location.assign('../dashboard/');return}nav('#/'+S.day)}
   else if(d.day){S.y=0;S.day=d.day;here()==='#/'+d.day?render():nav('#/'+d.day)}
@@ -314,8 +313,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
   else if(d.tab){const r=route(),y=Math.min(scrollY,$('.mu .bar').offsetTop);const h=`#/${r.lg}/${r.id}/${d.tab}`;SNAP?mem=h:history.replaceState(null,'',h);page(findG(r),d.tab);scrollTo(0,y);const t=$(`[data-tab=${d.tab}]`);t&&t.focus({preventScroll:true})}
   else if(d.fall){S.open[d.fall]=1;const y=scrollY;page(findG(route()),'field');scrollTo(0,y)}
   else if(d.gpick){const g=findG(route()),c=S.gp[g.id]||[],id=d.gpick;S.gpq=S.gpq&&S.gpq.g===g.id?S.gpq:{g:g.id,n:[]};if(!S.gpq.n.includes(id))S.gpq.n.push(id);
-    if(S.gpq.n.length>=2){S.gp[g.id]=S.gpq.n.slice(-2);S.gpq=null;const h=`#/pga/${g.id}/h2h`;SNAP?mem=h:history.replaceState(null,'',h);page(g,'h2h');scrollTo(0,0)}else{b.setAttribute('aria-pressed','true');document.querySelectorAll('[data-gpick]').forEach(x=>{if(x!==b)x.setAttribute('aria-pressed','false')})}}
-  else if('theme'in d){const t=dark()?'light':'dark';document.documentElement.dataset.theme=t;ls.set('mr_theme',t);schedule()}});
+    if(S.gpq.n.length>=2){S.gp[g.id]=S.gpq.n.slice(-2);S.gpq=null;const h=`#/pga/${g.id}/h2h`;SNAP?mem=h:history.replaceState(null,'',h);page(g,'h2h');scrollTo(0,0)}else{b.setAttribute('aria-pressed','true');document.querySelectorAll('[data-gpick]').forEach(x=>{if(x!==b)x.setAttribute('aria-pressed','false')})}}});
 document.addEventListener('change',e=>{const s=e.target.closest('[data-gp]');if(!s)return;const g=findG(route()),c=[...(S.gp[g.id]||[])];c[s.dataset.gp==='a'?0:1]=s.value;S.gp[g.id]=c;const y=scrollY;page(g,'h2h');scrollTo(0,y);const n=$(`[data-gp=${s.dataset.gp}]`);n&&n.focus({preventScroll:true})});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.gpick)e.target.click();if(e.key==='Escape'&&(route().id||route().how))nav('#/'+(S.day||today()));const t=e.target.closest&&e.target.closest('.tabs button');if(t&&/Arrow(Left|Right)/.test(e.key)){const n=e.key==='ArrowRight'?t.nextElementSibling:t.previousElementSibling;n&&n.click()}});
 /* one tooltip for hover, tap and keyboard focus */
@@ -323,10 +321,5 @@ const tip=$('#tip');function tipOn(el){tip.textContent=el.dataset.tip;tip.hidden
 for(const v of['pointerover','focusin','click'])document.addEventListener(v,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');t?tipOn(t):tipOff()});addEventListener('scroll',tipOff,{passive:true});
 /* live scores: every 30 s while something is on, every 5 min otherwise */
 let last=Date.now();addEventListener('online',()=>{last=0});setInterval(async()=>{if(SNAP||document.hidden)return;const ev=S.ev[S.day]||[],liv=ev.some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(new Date(g.t)-Date.now())<9e5));if(Date.now()-last<((S.miss[S.day]||[]).length?1e4:liv?3e4:3e5))return;last=Date.now();await loadDay(S.day);await Promise.allSettled([...new Set(ev.map(g=>g.lg))].filter(l=>!XL[l]&&stale(l)).map(league).concat(injNow()));const r=route();if(r.how)return;const op=[...document.querySelectorAll('.unit')].map(x=>x.open),y=scrollY;if(r.id){const g=findG(r);if(g&&!(g.lg==='pga'&&r.tab==='h2h'&&document.activeElement&&document.activeElement.tagName==='SELECT')){page(g,r.tab);document.querySelectorAll('.unit').forEach((x,i)=>x.open=op[i])}}else schedule();scrollTo(0,y)},5000);
-/* inside the dashboard its theme setting rules (dark, light or auto), and a change there shows here right away */
-function dashTheme(){const t=ls.get('mgc_theme')||'dark',e=document.documentElement;if(t==='auto')delete e.dataset.theme;else e.dataset.theme=t==='light'?'light':'dark'}
-if(EMBED){dashTheme();addEventListener('storage',e=>{if(e.key==='mgc_theme'||e.key===null){dashTheme();const y=scrollY;render().then(()=>scrollTo(0,y))}})}
-else{const t=(DASH&&(ls.get('mgc_theme')||'dark'))||ls.get('mr_theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
 if(!SNAP&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();

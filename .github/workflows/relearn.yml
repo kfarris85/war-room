@@ -30,9 +30,3 @@ jobs:
       - name: Fail if a league failed
         if: env.RELEARN_FAILED == '1'
         run: exit 1
-      - name: Phone alert if this run failed
-        if: failure() || cancelled()
-        run: |
-          curl -s -m 20 -H "Title: War Room relearn failed" -H "Priority: high" -H "Tags: warning" \
-            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

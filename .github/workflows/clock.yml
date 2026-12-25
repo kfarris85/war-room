@@ -34,9 +34,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/clock.py
-      - name: Phone alert if the clock failed
-        if: failure()
-        run: |
-          curl -s -m 20 -H "Title: War Room Clock failed" -H "Priority: high" -H "Tags: warning" \
-            -d "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            "https://ntfy.sh/kfarris-models-47a9150568a2" || true

@@ -1,4 +1,4 @@
-"""Self-learning weights (Dec 24 2026, Kyle). Workflow "Relearn weights", monthly.
+"""Self-learning weights (Dec 24 2026, the owner). Workflow "Relearn weights", monthly.
 
     python3 scripts/relearn.py <parquet cache folder> data/study.json
 
