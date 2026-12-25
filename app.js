@@ -51,10 +51,10 @@ const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4, gam=c=>c<=.0031308?12.92*c
 function lab(h){const[r,g,b]=[0,2,4].map(i=>lin(parseInt(h.substr(i,2),16)/255)),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]}
 function hex([L,a,b]){const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>Math.round(255*Math.min(1,Math.max(0,gam(Math.max(0,v))))).toString(16).padStart(2,'0')).join('')}
 const okHex=c=>/^[0-9a-f]{6}$/i.test(c||''), hashC=s=>hex([.5,.11*Math.cos([...s].reduce((a,c)=>a*31+c.charCodeAt()|0,7)),.11*Math.sin([...s].reduce((a,c)=>a*31+c.charCodeAt()|0,7))]);
-function fit(c){const x=lab(c),d=dark();x[0]=d?Math.max(x[0],.64):Math.min(x[0],.62);return hex(x)}
+function fit(c){const x=lab(c);x[0]=Math.max(x[0],.64);return hex(x)}
 function pair(A,H){const c=t=>{const l=[t.color,t.alt].filter(okHex).filter(x=>{const L=lab(x)[0];return L<.96});return l.length?l:[hashC(t.abbr||'x')]},h0=c(H),a0=c(A),D=(p,q)=>{const x=lab(p),y=lab(q);return 100*Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
   let best=null;for(const[i,h]of h0.entries())for(const[j,a]of a0.entries()){const p=fit(a),q=fit(h),d=D(p,q),s=Math.min(d,24)-(i*5+j*3);if(!best||s>best.s)best={s,d,a:p,h:q}}
-  if(best.d<15){const x=lab(best.a);x[0]=.88;x[1]*=.35;x[2]*=.35;best.a=hex(x);if(D(best.a,best.h)<15){const y=lab(best.h);y[0]=dark()?.64:.62;best.h=hex(y)}}
+  if(best.d<15){const x=lab(best.a);x[0]=.88;x[1]*=.35;x[2]*=.35;best.a=hex(x);if(D(best.a,best.h)<15){const y=lab(best.h);y[0]=.64;best.h=hex(y)}}
   const on=c=>{const L=[0,2,4].map(i=>lin(parseInt(c.substr(i,2),16)/255)),y=.2126*L[0]+.7152*L[1]+.0722*L[2];return 1.05/(y+.05)>=4.5?'#fff':'#15202A'};
   return`--a:#${best.a};--h:#${best.h};--at:${on(best.a)};--ht:${on(best.h)}`}
 const logo=t=>`<span class="logo" style="background:#${okHex(t.color)?t.color:hashC(t.abbr)}">${esc(t.abbr)}${t.logo&&!SNAP?`<img src="${esc(t.logo)}" alt="" loading="lazy" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`:''}</span>`;
