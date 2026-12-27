@@ -17,7 +17,7 @@ const stale=l=>!S.D[l]||(!SNAP&&Date.now()-(S.DT[l]||0)>36e5);
 async function league(l){if(!stale(l))return S.D[l];try{const d=SNAP?SNAP.lg[l]:await get(MR.base+l+'.json',20000);if(!d)throw Error('no data');S.D[l]=d;S.DT[l]=Date.now();applyInj()}catch(e){if(!S.D[l])throw e;S.DT[l]=Date.now()-33e5}return S.D[l]}
 /* the dashboard checks NFL and NBA injuries every few minutes, so use its list over the one saved with the stats */
 const NFLP={QB:30,LT:6,OT:6,CB:6,DE:6,EDGE:6,LB:5,S:5,DT:4,G:3,C:3};
-async function injNow(){if(SNAP)return;try{await xfile('inj','injuries.json',3e5);applyInj()}catch(e){}}
+async function injNow(){if(SNAP)return;const had=S.X.sim;xfile('sim','season_sim.json',36e5).then(()=>{if(!had&&!route().how)render()}).catch(()=>{});try{await xfile('inj','injuries.json',3e5);applyInj()}catch(e){}}
 function applyInj(){const I=S.X.inj&&S.X.inj.d;if(!I)return;for(const l of['nfl','nba']){const D=S.D[l],P=I[l]&&I[l].players;if(!D||!P||!Object.keys(P).length)continue;const by={};for(const x of Object.values(P))if(x.status!=='Active')(by[x.teamId]??=[]).push([x.name,x.pos,x.status]);
   for(const[i,t]of Object.entries(D.teams)){const w=x=>((t.reg||{})[x[0]]||0)+(l==='nfl'?NFLP[x[1]]||0:0);t.inj=(by[i]||[]).sort((x,y)=>w(y)-w(x))}}}
 /* regulars who are hurt: the ones worth a line on the card */
@@ -79,6 +79,15 @@ function status(g){if(g.st==='in')return`<b class="live">${esc(g.det||'Live')}</
 const HOMEW=g=>/nfl|cfb|mlb|epl|mls/.test(g.lg)?'field':g.lg==='nhl'?'ice':'court';
 const netOf=(g,E)=>E.tot+(g.neu?0:E.D.home||0);
 const srank=t=>t.rk?`${t.rec?', ':''}stats ${ORD(t.rk[1])}`:'';
+/* playoff stakes (NFL): from the dashboard's nightly season sim. Tag = the biggest swing for any team; v = [odds if home wins, odds if away wins] */
+const SLAB={playoff:'playoffs',divWin:'division',seed1:'#1 seed'}, SAB=t=>({LA:'LAR',WAS:'WSH'})[t]||t, SP=v=>v>=99.95?'100%':v>99?'>99%':v>0&&v<1?'<1%':Math.round(v)+'%';
+function stakes(g){if(g.lg!=='nfl'||g.st==='post')return null;const R=S.X.sim&&S.X.sim.d&&S.X.sim.d.root,x=R&&(R.games||[]).find(q=>q.id===g.id);if(!x||!x.stakes)return null;
+  return{x,L:Object.entries(x.fx).flatMap(([t,m])=>Object.entries(m).map(([k,v])=>({t,k,v,d:Math.abs(v[0]-v[1]),own:t===x.home||t===x.away}))).sort((a,b)=>b.d-a.d)}}
+function stakeLine(g){const s=stakes(g);if(!s)return'';const x=s.x,f=s.L.find(q=>q.own&&q.d>=5)||s.L.find(q=>q.d>=5);let t='';
+  if(f){const i=f.t===x.away?1:0;t=f.own?`: <b>${SAB(f.t)}</b> ${SLAB[f.k]} ${SP(f.v[i])} with a win, ${SP(f.v[1-i])} with a loss`:`: <b>${SAB(f.t)}</b> ${SLAB[f.k]} ${SP(f.v[0])} if ${SAB(x.home)} wins, ${SP(f.v[1])} if ${SAB(x.away)} does`}
+  return`<div class="foot">Playoff stakes <b>${esc(x.stakes)}</b>${t}</div>`}
+function stakeBox(g){const s=stakes(g);if(!s)return'';const x=s.x,L=s.L.filter(q=>q.own||q.d>=2).slice(0,10);
+  return`<div class="box stk"><h3 class="h3">Playoff stakes: ${esc(x.stakes)}</h3>${L.length?`<table><thead><tr><th>Odds</th><th>${SAB(x.away)} wins</th><th>${SAB(x.home)} wins</th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${SAB(q.t)}</b> ${SLAB[q.k]}</td><td>${SP(q.v[1])}</td><td>${SP(q.v[0])}</td></tr>`).join('')}</tbody></table>`:'<p>This result doesn\u2019t move any team\u2019s playoff odds.</p>'}<p class="note">From your dashboard\u2019s nightly run of ${(S.X.sim.d.root.runs||1e5).toLocaleString()} seasons, with the NFL\u2019s tiebreakers.</p></div>`}
 function card(g){const A=team(g,'a'),H=team(g,'h'),E=edges(g),sc=g.st!=='pre'&&g.a.sc!=null,ap=g.p!=null&&!NOODDS?100-g.p-(g.dr||0):null,pre=g.st==='pre'&&ap!=null,
   row=(t,o,p)=>`<div class="tm ${g.st==='post'&&sc&&t.sc<o.sc?'lost':''}">${logo(t)}<div><strong>${t.rank?t.rank+' ':''}${esc(t.short)}</strong><small>${esc(t.rec)}${srank(t)}</small></div><span class="sc${pre?' pc':''}">${sc?t.sc:pre?pc(p):''}</span></div>`;
   let say='';if(ap!=null){const w=Math.max(ap,g.p,g.dr||0),n=Math.abs(ap-g.p)<1?'an even game':w===g.dr?`draw ${pc(g.dr)}`:`${ap>g.p?A.abbr:H.abbr} ${pc(w)}`;say=`Win chance${g.st==='pre'?'':' before the game'}: <b>${esc(n)}</b>${g.dr&&w!==g.dr&&g.st==='pre'?`, draw ${pc(g.dr)}`:''}. `}
@@ -86,7 +95,7 @@ function card(g){const A=team(g,'a'),H=team(g,'h'),E=edges(g),sc=g.st!=='pre'&&g
   else if(S.D[g.lg])say+='No comparison: one of these teams is outside the stats database.';
   const hu=g.st==='post'?'':[hurtTxt(A,2),hurtTxt(H,2)].filter(Boolean).join('. ');
   const mini=E?`<div class="mini" aria-hidden="true">${E.u.map(x=>{const p=Math.max(6,100*Math.abs(x.d)/E.max);return`<span><u>${x.d<0?`<em style="height:${p}%"></em>`:''}</u><u>${x.d>=0?`<em style="height:${p}%"></em>`:''}</u>${x.ab}</span>`}).join('')}</div>`:'';
-  return`<button class="card" data-go="#/${g.lg}/${g.id}" style="${pair(A,H)}"><div class="when"><span>${status(g)}${g.ttl?' '+esc(g.ttl):''}</span><span>${esc(g.tv||'')}</span></div><div>${row(A,H,ap)}${row(H,A,g.p)}</div>${mini}${say?`<div class="foot">${say}</div>`:''}${hu?`<div class="foot hurt"><i>Hurt</i> ${hu}</div>`:''}</button>`}
+  return`<button class="card" data-go="#/${g.lg}/${g.id}" style="${pair(A,H)}"><div class="when"><span>${status(g)}${g.ttl?' '+esc(g.ttl):''}</span><span>${esc(g.tv||'')}</span></div><div>${row(A,H,ap)}${row(H,A,g.p)}</div>${mini}${say?`<div class="foot">${say}</div>`:''}${stakeLine(g)}${hu?`<div class="foot hurt"><i>Hurt</i> ${hu}</div>`:''}</button>`}
 const strength=g=>{const D=S.D[g.lg];if(!D)return 0;const p=i=>{const t=D.teams[i];return t&&t.rk?t.rk[1]:999};return p(g.a.id)+p(g.h.id)+3*Math.min(p(g.a.id),p(g.h.id))};
 const stamp=t=>{const d=new Date(t),x=ET(d);return(x===today()?'':x===addDay(today(),-1)?'yesterday ':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' ')+clock(t)};
 function fresh(L){const u=L.map(l=>S.D[l]&&S.D[l].updated).filter(Boolean).sort()[0],I=S.X.inj&&S.X.inj.d,i=I&&I.updated&&L.some(l=>l==='nfl'||l==='nba')?I.updated:null;return u?`<p class="note upd">Stats updated ${stamp(u)}${i?`, NFL and NBA injuries ${stamp(i)}`:''}</p>`:''}
@@ -113,7 +122,7 @@ function paneEdge(g,A,H,E){if(!E)return none(g);const D=E.D,big=[...E.u].sort((x
   const lead=tally(E,A,H);
   const hs=g.st==='post'?[]:[hurtTxt(A,4),hurtTxt(H,4)].filter(Boolean),inj=hs.length?`<p class="hurt box"><i>Hurt</i> ${hs.join('. ')}. The edges below come from season stats and don\u2019t adjust for this.</p>`:'';
   const basics=Object.keys(D.metrics).filter(k=>D.metrics[k].unit==='basic').map(k=>fly(D,k,E.A,E.H)).join('');
-  return`<h3 class="say">${esc(lead)}</h3><p>Biggest gap: ${esc(low(big.label))}, where ${esc(the(bt))} ${isare(bt)} worth ${amt(big.d,D)} more per game. ${Math.abs(net)<EVEN[g.lg]?`All areas together${hf?`, counting home ${HOMEW(g)}`:''}, it\u2019s dead even`:`All areas together${hf?`, counting home ${HOMEW(g)}`:''}, ${esc(the(nw))} ${S._pro&&pl(nw)?'rate':'rates'} ${amt(net,D)} better`}.</p>${inj}
+  return`<h3 class="say">${esc(lead)}</h3><p>Biggest gap: ${esc(low(big.label))}, where ${esc(the(bt))} ${isare(bt)} worth ${amt(big.d,D)} more per game. ${Math.abs(net)<EVEN[g.lg]?`All areas together${hf?`, counting home ${HOMEW(g)}`:''}, it\u2019s dead even`:`All areas together${hf?`, counting home ${HOMEW(g)}`:''}, ${esc(the(nw))} ${S._pro&&pl(nw)?'rate':'rates'} ${amt(net,D)} better`}.</p>${inj}${stakeBox(g)}
   <div class="cols c2"><div class="box"><div class="ends"><span><i class="sw"></i>${esc(A.abbr)} stronger</span><span>${esc(H.abbr)} stronger<i class="sw H"></i></span></div>
   ${E.u.map(u=>{const t=u.w==='h'?H:A,ms=Object.keys(D.metrics).filter(k=>D.metrics[k].unit===u.key).sort((x,y)=>D.metrics[y].lvl-D.metrics[x].lvl),p=50*Math.abs(u.d)/Math.max(E.max*1.08,{goals:.25,runs:.25}[D.edge]||2);
     return`<details class="unit"><summary><span class="ttl"><b>${esc(u.label)}</b><span>${u.w?`${esc(t.abbr)} by ${amt(u.d,D)}`:'Even'}</span></span><span class="rk ${u.w==='a'?'up':''}">${ORD(u.ar)}</span><span class="tug"><i class="${u.d>0?'H':'A'}" style="width:calc(${p}% - 2px)"></i></span><span class="rk r ${u.w==='h'?'up':''}">${ORD(u.hr)}</span></summary><div class="det"><p>${esc(u.tip)}. Ranked out of ${u.n}.</p>${ms.map(k=>fly(D,k,E.A,E.H)).join('')}</div></details>`}).join('')}

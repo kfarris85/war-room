@@ -45,6 +45,8 @@ python3 -m http.server 8000
 
 Statistical info, not betting advice.
 
+**Playoff stakes (NFL):** the card line and the table on Who's stronger read `root` in the dashboard's `data/season_sim.json` (nightly, 100,000 seasons with the NFL tiebreakers).
+
 ## Used by the dashboard
 
 `data/cards.json` is a small file (about 35 KB) with each team's power rank and area ratings. The Game Center's Matchup view draws its cards from it and links here with `?from=dash`, which turns the back button into "Dashboard".
