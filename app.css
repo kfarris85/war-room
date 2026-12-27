@@ -43,7 +43,7 @@ a{color:inherit}
 .logo{width:34px;height:34px;display:grid;place-items:center;position:relative;font-size:11px;font-weight:750;font-stretch:75%;border-radius:50%;color:#fff;flex:none}
 .logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--lbg,var(--card))}
 .mini{display:flex;gap:5px;align-self:stretch;padding-left:12px;border-left:1px solid var(--line)}
-.mini span{display:grid;grid-template-rows:1fr 1fr auto;width:22px;font-size:10.5px;text-align:center;color:var(--mute);font-stretch:80%}
+.mini span{display:grid;grid-template-rows:1fr 1fr auto;width:22px;font-size:11.5px;text-align:center;color:var(--mute);font-stretch:80%}
 .mini u{display:flex;align-items:flex-end;justify-content:center;text-decoration:none;border-bottom:1px solid var(--mute)}.mini u+u{align-items:flex-start;border:0}
 .mini em{width:14px;border-radius:3px 3px 0 0;background:var(--a)}.mini u+u em{border-radius:0 0 3px 3px;background:var(--h)}
 .foot{grid-column:1/-1;font-size:13.5px;color:var(--mute);padding-top:9px}.foot b{color:var(--ink);font-weight:650}
