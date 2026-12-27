@@ -187,3 +187,6 @@ p.hurt.box{padding:12px 16px;margin:14px 0}
 
 /* Dec 27 2026: playoff stakes */
 .stk{padding:12px 16px;margin:14px 0;max-width:640px}.stk .h3{margin:0 0 6px}.stk table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.stk th,.stk td{padding:6px 0;text-align:right;border-bottom:1px solid var(--line)}.stk th{font-size:13px;font-weight:550;color:var(--mute)}.stk th:first-child,.stk td:first-child{text-align:left}.stk .note{margin:8px 0 0}
+
+/* Dec 27 2026: keep screen on */
+.awk{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:420px;min-height:48px;margin-top:28px;padding:0 16px;border-radius:10px;background:var(--card);font-weight:600;font-size:15px}.awk .ms{color:var(--mute)}.awk[aria-pressed=true] .ms{color:var(--ink)}

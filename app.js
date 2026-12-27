@@ -2,6 +2,25 @@
 'use strict';
 const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-football','&groups=80&limit=300'],nba:['NBA','basketball/nba'],cbb:['College basketball','basketball/mens-college-basketball','&groups=50&limit=400'],nhl:['NHL','hockey/nhl'],mlb:['MLB','baseball/mlb'],epl:['Premier League','soccer/eng.1'],mls:['MLS','soccer/usa.1'],ufc:['UFC'],pga:['PGA Tour']};
+/* Dec 27 2026 (the owner): Keep screen on. Off until switched on, remembered on this device, and shared by the dashboard, War Room and
+   Streak Board (same address, so the same 'mgc_awake' setting). The browser drops the hold whenever the page is hidden; it comes back
+   when the page does. Android can refuse it (low battery, power saving): the switch says Blocked and each tap tries again. */
+const Awake=(()=>{
+  let lk=null, busy=false, bad=false; const K='mgc_awake', can='wakeLock' in navigator&&window.top===window;
+  const on=()=>{ try{ return localStorage.getItem(K)==='1'; }catch(e){ return false; } }, label=()=>!on()?'Off':bad?'Blocked':'On';
+  const paint=()=>document.querySelectorAll('[data-awake]').forEach(b=>{ b.setAttribute('aria-pressed',String(on())); const l=b.querySelector('.ms'); if(l&&l.textContent!==label()) l.textContent=label(); });
+  async function sync(){
+    if(!can) return; if(!on()||document.hidden){ bad=false; if(lk){ const x=lk; lk=null; x.release().catch(()=>{}); } paint(); return; }
+    if(lk||busy) return; busy=true;
+    try{ const x=await navigator.wakeLock.request('screen'); lk=x; bad=false; x.addEventListener('release',()=>{ if(lk===x){ lk=null; if(on()&&!document.hidden) bad=true; paint(); } }); }catch(e){ bad=!document.hidden; }
+    busy=false; if(lk&&(!on()||document.hidden)) sync(); else paint();
+  }
+  if(can){
+    document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-awake]')){ try{ localStorage.setItem(K,on()?'0':'1'); }catch(_){} bad=false; paint(); sync(); } else if(on()&&!lk) sync(); });
+    document.addEventListener('visibilitychange',sync); window.addEventListener('pageshow',sync); window.addEventListener('storage',e=>{ if(e.key===K) sync(); }); sync();
+  }
+  return {can,on,label};
+})();
 const HEAD={nfl:'nfl',nba:'nba',nhl:'nhl',mlb:'mlb',cfb:'college-football',cbb:'mens-college-basketball'}, API='https://site.api.espn.com/apis/site/v2/sports/', SNAP=MR.snap||null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const S={DT:{},X:{},day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},miss:{},got:{},y:0};
@@ -109,7 +128,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   app.innerHTML=`<main class="wrap"><header class="top" id="wr-head">${EMBED?'<span style="flex:1"></span>':'<h1>War Room</h1>'}<button class="tbtn" data-go="#/how">How it works</button></header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
-  ${fresh(cur==='all'?L:[cur])}${body}<p class="note" style="padding:28px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
+  ${fresh(cur==='all'?L:[cur])}${body}${Awake.can?`<button type="button" class="awk" data-awake="1" aria-pressed="${Awake.on()}"><span>Keep screen on</span><span class="ms">${Awake.label()}</span></button>`:''}<p class="note" style="padding:20px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
   const p=$('.day[aria-pressed=true]');if(p)p.parentNode.scrollLeft=p.offsetLeft-70}
 
 /* ---------- matchup page */
