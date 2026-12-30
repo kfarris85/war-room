@@ -202,13 +202,37 @@ function paneForm(g,A,H){const a=A.form,h=H.form;if(!a||!h)return`<p class="note
   <h3 class="h3">Last 10 games, by margin</h3><div class="two">${margins(A,g,'a')}${margins(H,g,'h')}</div>
   <h3 class="h3">Meetings this season</h3>${m.length?`<table class="tape"><tbody>${m.map(x=>`<tr><td class="${x[2]>x[3]?'w':''}">${esc(A.abbr)} ${x[2]}</td><th>${fmtD(x[0],{month:'short',day:'numeric'})}${x[1]==='N'?', neutral site':`, at ${esc(x[1]==='H'?A.abbr:H.abbr)}`}</th><td class="${x[3]>x[2]?'w':''}">${esc(H.abbr)} ${x[3]}</td></tr>`).join('')}</tbody></table>`:'<p class="note">They haven\u2019t played each other yet this season.</p>'}${trend(A,H)}`}
 const none=g=>`<div class="empty"><b>No comparison for this one</b><span class="mute">At least one of these teams isn\u2019t in the ${LG[g.lg][0]} stats database. That\u2019s normal for a top-division team playing down a level.</span></div>`;
-const TABS=[['edges','Who\u2019s stronger'],['clash','Head to head'],['players','Players'],['coaches','Coaches'],['form','Form']];
+/* ---------- News tab (Dec 30 2026): ESPN's stories for both teams. Roundups that tag half a league are left out; a story counts as "this game"
+   when ESPN ties it to this event, or tags both teams and no other game. */
+S.nw={};
+function news(p,id){const k=p+'|'+(id||''),o=S.nw[k]||(S.nw[k]={at:0,a:null});if(SNAP||o.busy||Date.now()-o.at<(o.err?6e4:6e5))return o;o.busy=1;
+  get(API+p+'/news?limit=25'+(id?'&team='+encodeURIComponent(id):''),15000).then(j=>{o.a=(j.articles||[]).map(a=>{const C=a.categories||[],of=(t,f)=>[...new Set(C.filter(c=>c.type===t&&c[f]).map(c=>String(c[f])))];
+      return{id:String(a.id||a.headline),h:a.headline||'',s:a.description||'',d:+new Date(a.published||a.lastModified)||0,u:String(((a.links||{}).web||{}).href||'').replace(/^http:/,'https:'),ty:a.type||'',pr:!!a.premium,tm:of('team','teamId'),ath:of('athlete','athleteId'),ev:of('event','eventId')}})
+      .filter(a=>a.h&&/^https:\/\/([a-z]+\.)*espn\.(com|co\.uk)\//.test(a.u)&&!(NOODDS&&/\/betting\//.test(a.u))).sort((x,y)=>y.d-x.d);o.err=0},()=>{o.err=1})
+    .then(()=>{o.busy=0;o.at=Date.now();nwDraw();if(o.err)setTimeout(nwDraw,61e3)});
+  return o}
+function nwDraw(){const r=route();if(r.tab==='news'&&r.id){const g=findG(r),y=scrollY,f=document.activeElement&&document.activeElement.dataset.tab;if(g){page(g,'news');scrollTo(0,y);if(f){const t=$(`[data-tab=${f}]`);t&&t.focus({preventScroll:true})}}}}
+const NTY={Media:'Video',Recap:'Recap',Preview:'Preview'};
+const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4)),d=new Date(t);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':d.toLocaleDateString('en-US',m<8640?{weekday:'long'}:{month:'short',day:'numeric'})};
+const nws=L=>`<ul class="nws">${L.map(a=>`<li><a href="${esc(a.u)}" target="_blank" rel="noopener"><b>${esc(a.h)}</b>${a.s&&a.s!==a.h?`<span>${esc(a.s.replace(/^\u2014\s*/,''))}</span>`:''}<small>${[NTY[a.ty],a.pr?'ESPN+':'',ago(a.d)].filter(Boolean).join(', ')}</small></a></li>`).join('')}</ul>`;
+const nwNew=(L,d)=>(L||[]).filter(a=>Date.now()-a.d<d*864e5), nwait=O=>SNAP?'<p class="note">News loads on the live site.</p>':O.some(o=>!o.a&&!o.err)?'<div class="sk" style="height:180px"></div>':O.every(o=>!o.a)?'<div class="empty"><b>News didn\u2019t load</b><span class="mute">ESPN isn\u2019t answering right now. It tries again on its own in a minute.</span></div>':'';
+function paneNews(g,A,H){const p=LG[g.lg][1],oa=news(p,g.a.id),oh=news(p,g.h.id),w=nwait([oa,oh]);if(w)return w;
+  const seen=new Set(),ids=[String(g.a.id),String(g.h.id)],both=a=>a.ev.includes(String(g.id))||(!a.ev.length&&a.tm.length<=3&&ids.every(i=>a.tm.includes(i)));
+  const G=nwNew([...(oa.a||[]),...(oh.a||[])],14).filter(a=>both(a)&&!seen.has(a.id)&&seen.add(a.id)).sort((x,y)=>y.d-x.d).slice(0,6);
+  const col=(t,o,i)=>{const mine=nwNew(o.a,45).filter(a=>!seen.has(a.id)&&a.tm.includes(ids[i])&&a.ty!=='Preview'&&!(a.ty==='Media'&&/highlights$/i.test(a.h))),L=mine.filter((a,n)=>a.tm.length<=3&&(Date.now()-a.d<21*864e5||n<4)).slice(0,8);if(L.length<3)L.push(...mine.filter(a=>a.tm.length>3&&a.tm.length<=8).slice(0,3-L.length));
+    return`<div class="box" style="--c:var(--${i?'h':'a'})"><h4 class="h3" style="margin:12px 0 4px"><i class="sw ${i?'H':''}"></i>${esc(t.name)}</h4>${L.length?nws(L):`<p class="note" style="margin:6px 0 14px">${o.a?'No recent stories on ESPN for this team.':'This team\u2019s news didn\u2019t load.'}</p>`}</div>`};
+  return`${G.length?`<h3 class="h3" style="margin-top:0">This game</h3><div class="box">${nws(G)}</div><h3 class="h3">Team news</h3>`:''}<div class="two">${col(A,oa,0)}${col(H,oh,1)}</div><p class="note" style="margin-top:12px">Headlines from ESPN, newest first. Stories open on ESPN.</p>`}
+/* one league-wide feed for fights and golf, with this card's names pulled to the top */
+function paneNewsX(p,ids,names,own,rest){const o=news(p),w=nwait([o]);if(w)return w;const nm=names.map(n=>String(n||'').toLowerCase()).filter(n=>n.length>4),hit=a=>a.ath.length<=4&&a.ath.some(i=>ids.has(i))||nm.some(n=>(a.h+' '+a.s).toLowerCase().includes(n));
+  const L=nwNew(o.a,30),M=L.filter(hit).slice(0,8),X=L.filter(a=>!M.includes(a)).slice(0,10);
+  return`${M.length?`<h3 class="h3" style="margin-top:0">${own}</h3><div class="box">${nws(M)}</div>`:''}${X.length?`<h3 class="h3"${M.length?'':' style="margin-top:0"'}>${rest}</h3><div class="box">${nws(X)}</div>`:''}${M.length||X.length?'<p class="note" style="margin-top:12px">Headlines from ESPN, newest first. Stories open on ESPN.</p>':'<p class="note">No recent stories on ESPN.</p>'}`}
+const TABS=[['edges','Who\u2019s stronger'],['clash','Head to head'],['news','News'],['players','Players'],['coaches','Coaches'],['form','Form']];
 function matchup(g,tab){S._pro=/nfl|nba|nhl|mlb/.test(g.lg);const A=team(g,'a'),H=team(g,'h'),E=edges(g),sc=g.st!=='pre'&&g.a.sc!=null,nm=t=>t.short;
   const side=(t,c)=>`<div class="side ${c}"><span class="plate">${logo(t)}</span><div><h2${Math.max(...nm(t).split(/[ -]/).map(x=>x.length))>9?' class="lng"':''}>${t.rank?t.rank+' ':''}${esc(nm(t))}</h2><p>${esc(t.rec)}${srank(t)}</p></div>${sc?`<span class="score">${t.sc}</span>`:''}</div>`;
   const when=g.st==='pre'?`<b>${dayOf(g.t)===today()?'Today':fmtD(dayOf(g.t),{weekday:'short',month:'short',day:'numeric'})}</b>, ${clock(g.t)}${g.tv?', '+esc(g.tv):''}`:`${status(g)}`;
   const fx=[];if(!NOODDS&&g.sp!=null)fx.push(`Line <b>${g.sp===0?'Pick\u2019em':`${esc(g.sp<0?H.abbr:A.abbr)} \u2212${Math.abs(g.sp)}`}</b>`);if(!NOODDS&&g.tot)fx.push(`Total <b>${g.tot}</b>`);if(A.prob||H.prob)fx.push(`Starters <b>${esc(A.abbr)} ${esc(A.prob?surname(A.prob.n):'TBD')}, ${esc(H.abbr)} ${esc(H.prob?surname(H.prob.n):'TBD')}</b>`);if(g.proj)fx.push(`Your model <b>${esc(A.abbr)} ${g.proj[0]}, ${esc(H.abbr)} ${g.proj[1]}</b>`);if(g.ven)fx.push(esc(g.ven)+(g.city?', '+esc(g.city):''));if(g.neu)fx.push('Neutral site');
   const ap=g.p!=null?100-g.p-(g.dr||0):null,win=ap!=null&&!NOODDS?`<div><div class="win"><span>${esc(A.abbr)} ${Math.round(ap)}%</span><span class="sh" role="img" aria-label="Win chance"><i style="flex:${ap}"></i>${g.dr?`<i class="dr" style="flex:${g.dr}" data-tip="Draw ${Math.round(g.dr)}%"></i>`:''}<i style="flex:${g.p}"></i></span><span>${Math.round(g.p)}% ${esc(H.abbr)}</span></div><p class="note">${g.st==='pre'?'Win chance':'Pregame win chance'} from your dashboard${g.dr?`, draw ${Math.round(g.dr)}%`:''}</p></div>`:'<div></div>';
-  const pane={edges:paneEdge,clash:paneClash,players:panePlayers,coaches:paneCoach,form:paneForm}[tab](g,A,H,E);
+  const pane={edges:paneEdge,clash:paneClash,players:panePlayers,coaches:paneCoach,form:paneForm,news:paneNews}[tab](g,A,H,E);
   app.innerHTML=`<main class="mu" style="${pair(A,H)}"><div class="mbar" id="wr-head"><button class="back" data-back><svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 1 2 9l7 8"/></svg>${EMBED?'Back':DASH?'Dashboard':'All games'}</button><span class="mute">${LG[g.lg][0]}</span></div>
   <h1 class="hide">${esc(A.name)} at ${esc(H.name)}</h1><div class="hero">${side(A,'A')}${side(H,'H')}<div class="vs">${when}</div></div>
   <div class="wrap"><div class="facts">${win}<div class="fl">${fx.map(x=>`<span>${x}</span>`).join('')}</div></div>
@@ -239,7 +263,7 @@ function fCard(g){const f=g.f,[A,H]=corners(f),E=fEdges(f),post=g.st==='post';
   const pick=[A,H].find(t=>String(t.id)===String(f.pickId)),mt=/any/i.test(f.method||'')?'':f.method,how=mt&&mt!=='Decision'?`, most likely by ${esc(mt)}`:mt?', most likely on the cards':'';
   const say=post?`<div class="foot"><b>${esc(f.final||'Final')}</b></div>`:pick&&!NOODDS?`<div class="foot">Your model: <b>${esc(pick.short)} ${pc(f.win)}</b>${how}.</div>`:'';
   return`<button class="card" data-go="#/ufc/${g.id}" style="${pair(A,H)}"><div class="when"><span>${status(g)} ${esc([f.main?'Main event':f.co?'Co-main':'',f.wc,f.rounds?f.rounds+' rounds':''].filter(Boolean).join(', '))}</span><span>${esc(g.e.tv||'')}</span></div><div>${row(A,H)}${row(H,A)}</div>${MINI(E)}${say}</button>`}
-const FTABS=[['edges','Who\u2019s stronger'],['tape','Tale of the tape'],['form','Form']];
+const FTABS=[['edges','Who\u2019s stronger'],['tape','Tale of the tape'],['form','Form'],['news','News']];
 function fRow(x,A,H){const v=q=>q==null?'n/a':Number(q).toFixed(x.dec)+x.suf,mx=Math.max(x.a,x.b)||1;
   return`<div class="bf"><div class="nm"><span>${esc(x.label)}</span></div><div class="v ${x.w==='a'?'w':''}">${v(x.a)}</div><span></span><div class="v r ${x.w==='h'?'w':''}">${v(x.b)}</div><div class="pr"><span><i style="width:${90*x.a/mx}%"></i></span><span><i style="width:${90*x.b/mx}%"></i></span></div></div>`}
 function fightPage(g,tab){const f=g.f,[A,H]=corners(f),E=fEdges(f),post=g.st==='post';
@@ -251,6 +275,7 @@ function fightPage(g,tab){const f=g.f,[A,H]=corners(f),E=fEdges(f),post=g.st==='
   const win=a!=null?`<div><div class="win"><span>${esc(A.short)} ${Math.round(a)}%</span><span class="sh" role="img" aria-label="Win chance"><i style="flex:${a}"></i><i style="flex:${100-a}"></i></span><span>${Math.round(100-a)}% ${esc(H.short)}</span></div><p class="note">Your UFC model${f.conf?`, ${esc(f.conf.toLowerCase())}`:''}${f.vegas!=null?`. Vegas has ${esc(surname(f.pick))} at ${Math.round(f.vegas)}%`:''}.</p></div>`:'';
   let pane;
   if(tab==='tape')pane=tape([['Record',A.rec,H.rec],['Age',A.age,H.age,0],['Height',A.hdisp,H.hdisp,0],['Reach',A.reach&&A.reach+'"',H.reach&&H.reach+'"',x=>parseFloat(x)],['Stance',A.stance,H.stance,0],['UFC fights',A.nufc,H.nufc,x=>+x],['Camp',A.camp,H.camp,0],['From',A.country,H.country,0]],A.short,H.short);
+  else if(tab==='news')pane=paneNewsX('mma/ufc',new Set([String(A.id),String(H.id)]),[A.name,H.name],'These fighters','UFC news');
   else if(tab==='form'){const chips=t=>(t.last3||[]).map(r=>`<i class="r3 ${r==='W'?'W':'L'}">${esc(r)}</i>`).join('')||'<span class="mute">No UFC fights yet</span>';
     const how=t=>{const k=t.ko||0,d=t.dec||0,o=Math.max(0,100-k-d);return`<div class="hw"><span style="flex:${k}" class="k"></span><span style="flex:${d}" class="d"></span><span style="flex:${o}" class="o"></span></div><p class="note">${Math.round(k)}% by KO or TKO, ${Math.round(d)}% by decision, ${Math.round(o)}% another way</p>`};
     pane=`<div class="two">${[A,H].map((t,i)=>`<div class="box" style="--c:var(--${i?'h':'a'})"><h4 class="h3" style="margin:12px 0 8px"><i class="sw ${i?'H':''}"></i>${esc(t.name)}</h4><p>Last 3, newest first: <span class="r3s">${chips(t)}</span></p><h4 class="h3" style="font-size:16px;margin:16px 0 8px">How the wins came</h4>${how(t)}<p class="note" style="margin:10px 0 12px">Record ${esc(t.rec||'n/a')}</p></div>`).join('')}</div>`}
@@ -273,12 +298,13 @@ function gCard(g){const o=g.o,F=field(g),n=F.length,live=g.lb&&F[0].lb;
   const row=p=>`<div class="tm">${face({name:p.name,head:ghead(p.id)})}<div><strong>${esc(p.name)}</strong><small>${live&&p.lb?`${esc(p.lb.pos)}, ${esc(p.lb.sc)}`:NOODDS?`Skill rank ${p.rank||'n/a'}`:`Top 10 ${pc(p.top10)}`}</small></div><span class="sc pc">${NOODDS?'':pc(p.win)}</span></div>`;
   const wh=g.st==='pre'?`<b>Starts ${fmtD(o.start,{weekday:'long'})}</b>`:status(g);
   return`<button class="card gc" data-go="#/pga/${g.id}"><div class="when"><span>${wh}</span><span>${n} players</span></div><div><p class="gt">${esc(o.event)}</p>${F.slice(0,3).map(row).join('')}</div><div class="foot">${live?'Leaders now':'Your model\u2019s favorites'}${NOODDS?'':', with the chance to win'}. Tap for the full field and head to head.</div></button>`}
-const GTABS=[['field','Field'],['h2h','Head to head']];
+const GTABS=[['field','Field'],['h2h','Head to head'],['news','News']];
 function golfPage(g,tab){const o=g.o,F=field(g),P=o.players,live=!!(g.lb&&F[0].lb),cut=o.cut!=null,k='pga'+g.id;
   let [a,b]=S.gp[g.id]||[];if(!P[a])a=F[0].id;if(!P[b]||b===a)b=F.find(p=>p.id!==a).id;S.gp[g.id]=[a,b];
   const A={...P[a],id:a,short:surname(P[a].name),abbr:'A',color:hashC(P[a].name)},H={...P[b],id:b,short:surname(P[b].name),abbr:'B',color:hashC(P[b].name+'.')};
   const ST=(S.X.pgas&&S.X.pgas.d&&S.X.pgas.d.players)||{};let pane;
-  if(tab==='h2h'){const pick=(id,s)=>`<label class="gsel"><span class="mute">${s==='a'?'First':'Second'} golfer</span><select data-gp="${s}">${[...F].sort((p,q)=>p.name.localeCompare(q.name)).map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
+  if(tab==='news')pane=paneNewsX('golf/pga',new Set(F.map(p=>String(p.id))),F.map(p=>p.name),'Players in this field','PGA Tour news');
+  else if(tab==='h2h'){const pick=(id,s)=>`<label class="gsel"><span class="mute">${s==='a'?'First':'Second'} golfer</span><select data-gp="${s}">${[...F].sort((p,q)=>p.name.localeCompare(q.name)).map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
     const R=[];if(!NOODDS)R.push(['win','Win',1],['top5','Top 5',1],['top10','Top 10',1],['top20','Top 20',1],...(cut?[['cut','Make the cut',1]]:[]));
     const row=([k2,label])=>fRow({label,a:A[k2],b:H[k2],dec:k2==='win'&&Math.min(A.win,H.win)<10?1:0,suf:'%',w:Math.abs(A[k2]-H[k2])<.5?'':A[k2]>H[k2]?'a':'h'},A,H);
     const s1=ST[a]||{},s2=ST[b]||{};
