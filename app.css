@@ -155,7 +155,7 @@ a{color:inherit}
 .mt{display:grid;grid-template-columns:minmax(120px,190px) 1fr 52px;gap:6px 12px;align-items:center;font-size:14.5px;background:var(--card);border-radius:8px;padding:14px 16px;max-width:760px}.mt i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--mute)}.mt b{text-align:right;font-weight:650}
 @media(min-width:760px){
  .side{padding:22px 24px 48px;gap:4px 18px;justify-content:center;grid-template-columns:auto auto}.side .plate{width:84px;height:84px}.side .plate .logo{width:64px;height:64px}.side p{font-size:16px}
- .facts{grid-template-columns:1.2fr 1fr;align-items:center}.fl{justify-content:flex-end}
+ .facts{grid-template-columns:1.2fr 1fr;align-items:center}.fl{justify-content:flex-end}.facts:has(.pk){grid-template-columns:1fr}.facts:has(.pk) .fl{justify-content:flex-start}
  .two{grid-template-columns:1fr 1fr}.pps{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pp{margin:0}.box{padding:6px 22px}
 }
 @media(min-width:1040px){.cols.c2{grid-template-columns:1.5fr 1fr;align-items:start}.cols.c2 .h3:first-child{margin-top:0}}
