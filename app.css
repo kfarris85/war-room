@@ -72,7 +72,7 @@ a{color:inherit}
 .ax i{position:absolute}.ze{left:50%;top:3px;width:1px;height:14px;background:var(--mute)}.sg{top:8px;height:4px;background:var(--md)}.sr.sp .sg{background:var(--ms)}
 .ve{width:4px;height:16px;border-radius:2px;background:var(--ink)}.ax .ve{top:2px;margin-left:-2px}.mo{width:12px;height:12px;border-radius:50%;background:var(--md)}.ax .mo{top:4px;margin-left:-6px}.sr.sp .mo,.mo.or{background:var(--ms)}
 .sl{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-stretch:84%;letter-spacing:-.01em;white-space:nowrap;color:var(--mute)}.sl b{color:var(--ink);font-weight:650}
-@media(max-width:374px){.top .tbtn{padding:0 11px;font-size:13px;white-space:nowrap}.top h1{font-size:23px}.sl{flex-direction:column;gap:0}}
+@media(max-width:374px){.top{gap:6px}.top .tbtn{padding:0 9px;font-size:12.5px;white-space:nowrap}.top h1{font-size:21px}.sl{flex-direction:column;gap:0}}
 .sd{font-size:21px;font-weight:750;font-stretch:78%;text-align:right}.sr.sp .sd{color:var(--ms)}
 /* matchup */
 .mu{min-height:100dvh}
