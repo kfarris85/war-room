@@ -89,7 +89,7 @@ a{color:inherit}
 .facts{display:grid;grid-template-columns:1fr;gap:10px;padding:14px 0 4px}
 .win{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:700}
 .win .sh{display:flex;gap:2px;height:14px}.win .sh i{height:100%;min-width:4px}.win .sh i:first-child{background:var(--a);border-radius:4px 0 0 4px}.win .sh i:last-child{background:var(--h);border-radius:0 4px 4px 0}.win .sh .dr{background:var(--mute);opacity:.45}
-.fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px;color:var(--mute)}.fl b{color:var(--ink);font-weight:650}
+.fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px;color:var(--mute)}.fl b{color:var(--ink);font-weight:650}.fl a{color:var(--ink);font-weight:650;text-underline-offset:3px}
 .tabs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
 .tabs button{min-height:48px;font-weight:650;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}.tabs [aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .pane{padding:20px 0 56px}
