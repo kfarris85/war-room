@@ -2,6 +2,18 @@
 'use strict';
 const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-football','&groups=80&limit=300'],nba:['NBA','basketball/nba'],cbb:['College basketball','basketball/mens-college-basketball','&groups=50&limit=400'],nhl:['NHL','hockey/nhl'],mlb:['MLB','baseball/mlb'],epl:['Premier League','soccer/eng.1'],mls:['MLS','soccer/usa.1'],ufc:['UFC'],pga:['PGA Tour']};
+/* Dec 31 2026 (the owner): Retro look (orange soda sticker album). Off until switched on, remembered on this device, and shared by the dashboard, War Room
+   and Streak Board (same address, so the same 'mgc_retro' setting; `Retro` in each site's code, keep the three alike). Colors are under html.retro in the styles. */
+const Retro=(()=>{
+  const K='mgc_retro', H=document.documentElement, tc=document.querySelector('meta[name="theme-color"]'), dark=tc&&tc.content; let mem=null;
+  const on=()=>{ if(mem!==null) return mem; try{ return localStorage.getItem(K)==='1'; }catch(e){ return false; } }, label=()=>on()?'On':'Off';
+  function apply(){ const r=on()&&true; H.classList.toggle('retro',r); if(tc) tc.content=r?'#B53F0A':dark;
+    if(r&&!document.getElementById('retroFont')){ const l=document.createElement('link'); l.id='retroFont'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=Caprasimo&display=swap'; document.head.appendChild(l); }
+    document.querySelectorAll('[data-retro]').forEach(b=>{ b.setAttribute('aria-pressed',String(on())); const t=b.querySelector('.ms'); if(t) t.textContent=label(); }); }
+  document.addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('[data-retro]'))) return; const v=!on(); try{ localStorage.setItem(K,v?'1':'0'); mem=null; }catch(_){ mem=v; } apply(); });
+  window.addEventListener('storage',e=>{ if(e.key===K) apply(); }); window.addEventListener('pageshow',apply);
+  return {on,label,apply};
+})();
 /* Dec 27 2026 (the owner): Keep screen on. Off until switched on, remembered on this device, and shared by the dashboard, War Room and
    Streak Board (same address, so the same 'mgc_awake' setting). The browser drops the hold whenever the page is hidden; it comes back
    when the page does. Android can refuse it (low battery, power saving): the switch says Blocked and each tap tries again. */
@@ -128,7 +140,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   app.innerHTML=`<main class="wrap"><header class="top" id="wr-head">${EMBED?'<span style="flex:1"></span>':'<h1>War Room</h1>'}<button class="tbtn" data-go="#/how">How it works</button></header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
-  ${fresh(cur==='all'?L:[cur])}${body}${Awake.can?`<button type="button" class="awk" data-awake="1" aria-pressed="${Awake.on()}"><span>Keep screen on</span><span class="ms">${Awake.label()}</span></button>`:''}<p class="note" style="padding:20px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
+  ${fresh(cur==='all'?L:[cur])}${body}${EMBED?'':`<button type="button" class="awk" data-retro="1" aria-pressed="${Retro.on()}"><span>Retro look</span><span class="ms">${Retro.label()}</span></button>`}${Awake.can?`<button type="button" class="awk" data-awake="1" aria-pressed="${Awake.on()}"><span>Keep screen on</span><span class="ms">${Awake.label()}</span></button>`:''}<p class="note" style="padding:20px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
   const p=$('.day[aria-pressed=true]');if(p)p.parentNode.scrollLeft=p.offsetLeft-70}
 
 /* ---------- matchup page */
