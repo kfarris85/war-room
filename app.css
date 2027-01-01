@@ -51,6 +51,29 @@ a{color:inherit}
 .note{font-size:13.5px;color:var(--mute);max-width:70ch}.empty{padding:48px 0;max-width:46ch}.empty b{display:block;font-size:21px;font-stretch:78%;color:var(--ink);margin-bottom:6px}
 .sk{height:132px;border-radius:8px;background:var(--card);opacity:.55}
 
+/* the pick with its record (schedule cards and the matchup page), and the pick sheet */
+.pk{grid-column:1/-1;margin-top:10px;border-radius:8px;overflow:hidden;background:var(--track);font-size:13px;line-height:1.35;text-align:left}
+.pt{display:grid;grid-template-columns:clamp(112px,34%,150px) minmax(0,1fr)}
+.pv{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding:12px 8px 12px 14px}.pk.a .pv{background:var(--a);color:var(--at)}.pk.h .pv{background:var(--h);color:var(--ht)}
+.pv small{font-size:13px;font-weight:650;line-height:1.15;overflow-wrap:break-word}.pv b{font-size:44px;line-height:.92;font-weight:800;font-stretch:72%}
+.pr2{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;padding:12px 12px 12px 14px;color:var(--mute)}.pr2 b{color:var(--ink);font-weight:650}.pr2>b{font-size:14.5px;line-height:1.3}
+.pk b.good{color:var(--ok)}.pk b.bad{color:var(--bad)}
+.sq{display:flex;flex-wrap:wrap;gap:4px}.sq i{width:12px;height:12px;border-radius:2px;border:1.5px solid var(--mute)}.sq.s{gap:3px}.sq.s i{width:8px;height:8px}.sq i.w{background:var(--ok);border-color:var(--ok)}
+.rb{display:block;height:10px;border-radius:3px;background:var(--line);overflow:hidden}.rb i{display:block;height:100%;background:var(--ok)}
+.pc3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:1px solid var(--line)}.pc3>span{min-width:0;padding:9px 1px 10px 11px}.pc3>span+span{border-left:1px solid var(--line)}
+.pc3 small{display:block;font-size:12.5px;color:var(--mute);line-height:1.3}.pc3 b{display:block;margin:2px 0;font-size:16.5px;font-weight:750;font-stretch:75%;letter-spacing:-.015em;white-space:nowrap}
+.facts .pk{margin-top:0;background:var(--card)}
+.sh{margin-top:20px;font-size:26px;line-height:1.1;font-weight:800;font-stretch:72%}.sh+.note{margin-top:6px}
+.lgk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13.5px}.lgk span{display:flex;align-items:center;gap:7px}
+.sheet{max-width:760px;background:var(--card);border-radius:8px;overflow:hidden;--md:#8FB7D9;--ms:#FFB84D}.lgk{--md:#8FB7D9;--ms:#FFB84D}.or{color:#FFB84D}
+.sr{display:grid;grid-template-columns:62px minmax(0,1fr) 38px;gap:10px;align-items:center;width:100%;min-height:64px;padding:8px 14px}.sr+.sr{border-top:1px solid var(--line)}.sr:hover{background:var(--press)}
+.sn b{display:block;font-size:17px;line-height:1.15;font-weight:700;font-stretch:78%}.sn small{font-size:12.5px;color:var(--mute)}
+.sm{min-width:0}.ax{display:block;position:relative;height:20px}.ax:before{content:'';position:absolute;inset:9px 0;background:var(--line)}
+.ax i{position:absolute}.ze{left:50%;top:3px;width:1px;height:14px;background:var(--mute)}.sg{top:8px;height:4px;background:var(--md)}.sr.sp .sg{background:var(--ms)}
+.ve{width:4px;height:16px;border-radius:2px;background:var(--ink)}.ax .ve{top:2px;margin-left:-2px}.mo{width:12px;height:12px;border-radius:50%;background:var(--md)}.ax .mo{top:4px;margin-left:-6px}.sr.sp .mo,.mo.or{background:var(--ms)}
+.sl{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-stretch:84%;letter-spacing:-.01em;white-space:nowrap;color:var(--mute)}.sl b{color:var(--ink);font-weight:650}
+@media(max-width:374px){.top .tbtn{padding:0 11px;font-size:13px;white-space:nowrap}.top h1{font-size:23px}.sl{flex-direction:column;gap:0}}
+.sd{font-size:21px;font-weight:750;font-stretch:78%;text-align:right}.sr.sp .sd{color:var(--ms)}
 /* matchup */
 .mu{min-height:100dvh}
 .mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;height:52px;padding:0 12px;font-size:14px;max-width:1240px;margin:auto}
@@ -143,7 +166,7 @@ a{color:inherit}
 .tr text{font-size:12.5px}
 .ph small.flag,.pl .flag{color:var(--bad)}
 .logo.ok{color:transparent!important;background:none!important}.logo.ok img{background:none}
-.card .when span+span{white-space:nowrap}
+.card .when span+span{white-space:nowrap;min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis}
 .tape{max-width:820px}
 .side h2.lng{font-size:clamp(17px,5vw,44px)}
 @media(max-width:380px){.side{padding-inline:8px;column-gap:8px}.side .plate{width:40px;height:40px}.side .plate .logo{width:31px;height:31px;font-size:12px}.side p{font-size:13px}}
@@ -200,9 +223,9 @@ p.hurt.box{padding:12px 16px;margin:14px 0}
 /* Dec 31 2026: Retro look (black-border trading cards), shared switch with the dashboard and Streak Board */
 html.retro:root{--bg:#211915;--card:#0B0908;--ink:#F6EBCB;--mute:#CDBE9C;--line:#5A4A3B;--track:#2B221C;--press:#1B130E;--bad:#FF8F78;--ok:#6FD3B4;color-scheme:dark;font-synthesis:none}
 html.retro body{font-family:"Barlow Semi Condensed",Archivo,system-ui,sans-serif}
-html.retro :is(.top h1,.lgh h2,.say,.h3,.gt,.ghero h1,.doc h2,.side h2){font-family:Caprasimo,Georgia,serif;font-weight:400;letter-spacing:0;text-transform:lowercase}
-html.retro :is(.top h1,.lgh h2,.say,.h3,.doc h2,.gt){color:#FFC93C}
-html.retro :is(.card,.box,.pp,.tape,.mg,.tr,.seg,.mt){border:2px solid #F6EBCB;border-radius:12px}
+html.retro :is(.top h1,.sh,.lgh h2,.say,.h3,.gt,.ghero h1,.doc h2,.side h2){font-family:Caprasimo,Georgia,serif;font-weight:400;letter-spacing:0;text-transform:lowercase}
+html.retro :is(.top h1,.sh,.lgh h2,.say,.h3,.doc h2,.gt){color:#FFC93C}
+html.retro :is(.card,.sheet,.facts .pk,.box,.pp,.tape,.mg,.tr,.seg,.mt){border:2px solid #F6EBCB;border-radius:12px}
 html.retro .tape{border-collapse:separate;border-spacing:0}
 html.retro .grid{gap:14px}
 html.retro :is(.day,.seg button)[aria-pressed=true]{background:#FFC93C;color:#23170F}html.retro .day[aria-pressed=true] *{color:#23170F}
