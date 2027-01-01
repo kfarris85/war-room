@@ -198,6 +198,7 @@ def form(games, me):
         home = x['h'] == me; f, o = (x['hs'], x['as']) if home else (x['as'], x['hs']); r = 0 if f > o else 1 if f < o else 2
         if r == 1 and x.get('ot'): r = 2
         R.append([x['d'], x['a'] if home else x['h'], 'N' if x.get('n') else 'H' if home else 'A', 'W' if f > o else 'L' if f < o else 'D', int(f), int(o), 1 if x.get('ot') else 0])
+        if x.get('cup'): continue
         sp['all'][r] += 1
         if not x.get('n'): sp['home' if home else 'road'][r] += 1
     for x in R[-10:]: sp['l10'][0 if x[3] == 'W' else 2 if x[3] == 'D' or (x[3] == 'L' and x[6]) else 1] += 1
@@ -435,7 +436,12 @@ def hoops(lg):
             m={x: num(z) for x, z in {'efg': q(O,'efgN','fga'), 'tp': q(O,'tpm','tpa'), 'tpr': q(O,'tpa','fga'), 'efgD': q(D,'efgN','fga'), 'tpD': q(D,'tpm','tpa'), 'blk': O.blocks / k, 'orb': q(O,'orb','orch'), 'orbD': q(D,'orb','orch'), 'tov': q(O,'to','poss'), 'tovD': q(D,'to','poss'),
                'ftr': q(O,'ftm','fga'), 'ftrD': q(D,'ftm','fga'), 'ppg': O.pts / k, 'opp': O.opts / k, 'ortg': 100 * O.pts / poss, 'drtg': 100 * O.opts / poss, 'pace': poss / k}.items()},
             u={'off': P['efg.off'], 'def': P['efg.def'], 'reb': P['orb.off'] + P['orb.def'], 'to': P['tov.off'] + P['tov.def'], 'ft': P['ftr.off'] + P['ftr.def']})
-    add_form(teams, [dict(d=str(g.game_date)[:10], h=g.home, a=g.away, hs=g.hs, **{'as': g.as_}) for g in m.itertuples()])
+    sf = {'nba': 'hoopr-nba-data/main/nba/schedules/parquet/nba', 'cbb': 'hoopR-mbb-data/main/mbb/schedules/parquet/mbb'}[lg]; neutral, cup = set(), set()
+    try:   # the box scores don't say which games were on a neutral court, or which was the NBA Cup final (not in the standings)
+        sc = pd.read_parquet(download(f'https://raw.githubusercontent.com/sportsdataverse/{sf}_schedule_{y}.parquet', f'{lg}sched{y}.parquet')); sc['game_id'] = sc.game_id.astype(str)
+        neutral = set(sc[sc.neutral_site == True].game_id); cup = set(sc[sc.notes_headline.fillna('').str.contains('NBA Cup Championship')].game_id)
+    except Exception as e: log(f'{lg}: no schedule file, neutral courts unknown ({e})')
+    add_form(teams, [dict(d=str(g.game_date)[:10], h=g.home, a=g.away, hs=g.hs, n=str(g.game_id) in neutral, cup=str(g.game_id) in cup, **{'as': g.as_}) for g in m.itertuples()])
     hist(teams, lg, (lambda i, t: t['abbr']) if lg == 'nba' else (lambda i, t: i)); use = players(lg, teams); injuries(lg, teams, use)
     for i, t in teams.items(): t['conf'] = t['conf'] or ''
     coaches(lg, teams, slate_ids(lg)); finish(lg, teams, str(m.game_date.max())[:10])
