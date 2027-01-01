@@ -33,6 +33,7 @@ for l, k in (('nfl', 'QB.pass_yds'), ('nfl', 'WR.rec_yds'), ('nba', 'G.pts'), ('
     c = float(np.corrcoef(np.array(P).T)[0, 1]) if len(P) > 5 else 0; ok(c > .5, f'{l} {k} toughness vs raw allowed ranks: correlation {c:.2f}')
 ok(all(t['rk'][1] < u['rk'][1] or t['rk'][0] <= u['rk'][0] for l in LG for t in LG[l]['teams'].values() for u in LG[l]['teams'].values() if t.get('rk') and u.get('rk') and l != 'cbb'), 'stats rank and edges agree')
 ok(all(sum(bool(t.get('reg')) for t in LG[l]['teams'].values()) > .8 * len(LG[l]['teams']) for l in ('nfl', 'nba', 'nhl')), 'NFL, NBA and NHL teams have regulars for the Hurt line')
+for l in ('nfl', 'nba', 'cbb', 'cfb', 'nhl'): ok(sum(bool((t.get('form') or {}).get('rec')) for t in LG[l]['teams'].values()) > .95 * len(LG[l]['teams']), f'{l}: teams have a record and recent form')   # Jan 1 2027: NHL lost both for days without an error
 C = J(os.path.join(O, 'cards.json'))['lg']   # the dashboard reads this one
 ok(all(C[l]['t'][i][3] == [t['u'][u['key']][0] if isinstance(t['u'].get(u['key']), list) else None for u in LG[l]['units']] for l in LG for i, t in LG[l]['teams'].items()), 'cards.json matches the league files')
 sys.exit(f'{len(bad)} checks failed' if bad else 0)

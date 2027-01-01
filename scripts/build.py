@@ -526,16 +526,18 @@ def mlb():
     use = players('mlb', teams); injuries('mlb', teams, use); coaches('mlb', teams, slate_ids('mlb')); finish('mlb', teams, max(g['d'] for g in gl))
 
 def espn_results(lg, start):
-    p = os.path.join(OUT, f'results_{lg}.json'); C = jl(p, {}) or {}; d = max(start, TODAY - dt.timedelta(days=9)) if len(C) > 50 else start; fresh = False
+    """Final scores kept in results_<lg>.json. One day per request: ESPN refuses date ranges (400) since late December 2026."""
+    p = os.path.join(OUT, f'results_{lg}.json'); C = jl(p, {}) or {}; d = max(start, TODAY - dt.timedelta(days=9)) if len(C) > 50 else start; fresh = 0
     while d <= TODAY:
-        e = min(d + dt.timedelta(days=6), TODAY); j = espn(f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/scoreboard?dates={d:%Y%m%d}-{e:%Y%m%d}&limit=500')
+        j = espn(f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/scoreboard?dates={d:%Y%m%d}&limit=500'); d += dt.timedelta(days=1)
         if ESPN_OK is False: break
         for ev in (j or {}).get('events', []):
             c = ev['competitions'][0]; st = ev['status']['type']; q = {x['homeAway']: x for x in c['competitors']}
             if not st.get('completed') or (ev.get('season') or {}).get('type') not in (2, 3): continue
             day = (dt.datetime.strptime(ev['date'][:16], '%Y-%m-%dT%H:%M') - dt.timedelta(hours=6)).strftime('%Y-%m-%d')
             C[ev['id']] = dict(d=day, h=q['home']['team']['id'], a=q['away']['team']['id'], hs=float(q['home']['score']), **{'as': float(q['away']['score'])}, ot=int('OT' in st.get('shortDetail', '') or 'SO' in st.get('shortDetail', '')))
-        fresh = True; d = e + dt.timedelta(days=1)
+            fresh += 1
+    log(f'{lg} results: {len(C)} games kept, {fresh} read this time')
     if fresh: json.dump(C, open(p, 'w'), separators=(',', ':'))
     return list(C.values())
 
