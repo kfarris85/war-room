@@ -53,7 +53,13 @@ def espn(url, tries=2):
 def download(url, name):
     p = os.path.join(PQ, name)
     if os.environ.get('CI') or not os.path.exists(p):
-        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'war-room'}), timeout=180) as r, open(p + '.t', 'wb') as f: f.write(r.read())
+        for k in range(4):                                     # Jan 1 2027: GitHub sometimes answers 429 or 503 for a moment, which dropped college football and basketball from a build
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'war-room'}), timeout=180) as r, open(p + '.t', 'wb') as f: f.write(r.read())
+                break
+            except Exception as e:
+                if k == 3 or getattr(e, 'code', 0) in (401, 403, 404): raise
+                log(f'{name}: {e}, trying again'); time.sleep(10 * 2 ** k)
         os.replace(p + '.t', p)
     return p
 
@@ -258,20 +264,36 @@ def vs_position(lg, teams, G, pos2):
         VN[lg][f'{b}.{c}'] = len(L)
         for k, (_, i) in enumerate(sorted(L), 1): teams[i].setdefault('vsp', {})[f'{b}.{c}'] = k
 
+def traded(lg, last, names):
+    """{player id: new team id}. last: {player id: (YYYYMMDD, team id, position)} from his newest box score. Jan 1 2027: box scores keep a man on his
+    old team until he plays for the new one. The injury list knows first: its only entry for that name is on another team and newer than his
+    last game. Football needs the same position too (two Justin Jeffersons). Same rule as the Streak Board and the dashboard's fantasy file."""
+    feed, box, out = {}, {}, {}
+    for v in ((dash('injuries.json').get(lg) or {}).get('players') or {}).values(): feed.setdefault(v.get('name'), []).append(v)
+    for p in last: box.setdefault(names.get(p), []).append(p)
+    for n, f in feed.items():
+        q = box.get(n) or []
+        if len(f) != 1 or len(q) != 1: continue
+        v, (d, t, pos) = f[0], last[q[0]]; played = dt.datetime.strptime(d, '%Y%m%d').replace(hour=12, tzinfo=dt.timezone.utc).timestamp()
+        if v.get('teamId') and str(v['teamId']) != t and (v.get('since') or 0) > played and (lg not in ('nfl', 'cfb') or bucket(lg, v.get('pos')) == bucket(lg, pos)): out[q[0]] = str(v['teamId'])
+    return out
+
 def players(lg, teams):
     """Top players from the dashboard's box-score cache: season average, last-5 line, and who they line up against."""
-    C = dash(f'{lg}_box_cache.json'); G = C.get('games') or {}; names = C.get('names') or {}; pos2 = C.get('pos') or {}; by = {}; opp = {(tid, g['d']): t.get('opp') for g in G.values() for tid, t in g['t'].items()}; me = [None]
+    C = dash(f'{lg}_box_cache.json'); G = C.get('games') or {}; names = C.get('names') or {}; pos2 = C.get('pos') or {}; by = {}; opp = {(tid, g['d']): t.get('opp') for g in G.values() for tid, t in g['t'].items()}; me = [None]; last = {}
     for gid, g in sorted(G.items(), key=lambda kv: kv[1]['d']):
         for tid, t in g['t'].items():
-            for r in t['p']: by.setdefault(tid, {}).setdefault(r[0], []).append((g['d'], r))
+            for r in t['p']: by.setdefault(tid, {}).setdefault(r[0], []).append((g['d'], r)); last[r[0]] = (g['d'], tid, r[1] or pos2.get(r[0]) or '')
+    now = {p: x[1] for p, x in last.items()}; mv = traded(lg, last, names); now.update(mv)
+    for p, tid in mv.items(): log(f'{lg} moved: {names[p]} {last[p][1]} -> {tid}')
     gp = collections.Counter(t for g in G.values() for t in g['t'])
     av = lambda rows, i: sum(float(r[i] or 0) for _, r in rows) / len(rows)
     L5 = lambda rows, i: [[rd(r[i] or 0, 1), opp.get((me[0], d)), str(d)] for d, r in rows[-5:]]
     def card(pid, rows, role, stats, main, label, cat=None): return dict(id=pid, n=names.get(pid, '?'), p=(rows[-1][1][1] or pos2.get(pid) or role), role=role, gp=len(rows), s=stats, l5=L5(rows, main), l5n=label, cat=cat)
     use = {}
     for tid, t in teams.items():
-        me[0] = tid; P = by.get(tid) or {}; days = sorted({d for rows in P.values() for d, _ in rows}); recent = set(days[-(4 if lg in ('nfl', 'cfb') else 8):])
-        act = {p: r for p, r in P.items() if any(d in recent for d, _ in r)}; out = []
+        me[0] = tid; P = by.get(tid) or {}; seen = {p: use[p] for p in P if p in use and last[p][1] != tid}; days = sorted({d for rows in P.values() for d, _ in rows}); recent = set(days[-(4 if lg in ('nfl', 'cfb') else 8):])
+        act = {p: r for p, r in P.items() if now[p] == tid and any(d in recent for d, _ in r)}; out = []     # now: a man who changed teams leaves the old team's list
         if lg in ('nfl', 'cfb'):
             rec = lambda p, i: sum(float(r[i] or 0) for d, r in P[p] if d in set(days[-3:]))
             isp = lambda p, *w: ((P[p][-1][1][1] or pos2.get(p) or '').upper() in w)
@@ -302,10 +324,13 @@ def players(lg, teams):
                 r = [(d, x) for d, x in P[p] if x[2] > 1]; sv, ga, mi = (sum(x[i] for _, x in r) for i in (6, 7, 2))
                 if sv + ga: c = card(p, r, 'Goalie', [['Save %', f'{sv / (sv + ga):.3f}'.lstrip('0')], ['GAA', fx(ga / mi * 60, 2)], ['Starts', len(r)]], 7, 'goals allowed'); out.append(c)
             for p, r in P.items(): use[p] = av(r, 2)
-        t['players'] = out
+        t['players'] = out; use.update(seen)                       # a man who played for two teams: his newest one counts, whichever team came up first
         # regulars, by name: who counts as a key injury. In at least a third of the team's games, with a real share of the work
         kp = lambda p: (P[p][-1][1][1] or pos2.get(p) or '').upper(); lim = lambda p: 12 if kp(p) == 'QB' else 4 if lg in ('nfl', 'cfb') else 24 if lg in ('nba', 'cbb') else 3 if lg == 'mlb' else 17
         t['reg'] = {names[p]: rd(use.get(p, 0), 1) for p, r in P.items() if p in names and len(r) >= .33 * gp[tid] and use.get(p, 0) >= lim(p) and not (lg == 'nhl' and kp(p) == 'G') and not (lg == 'mlb' and kp(p) in ('SP', 'RP'))}
+    for p, t2 in mv.items():                                       # a regular on his old team counts as one on the new team
+        o = (teams.get(last[p][1]) or {}).get('reg') or {}
+        if t2 in teams and names[p] in o: teams[t2]['reg'][names[p]] = o.pop(names[p])
     if lg in VSK: vs_position(lg, teams, G, pos2)
     return use
 
@@ -429,7 +454,7 @@ def hoops(lg):
     n = r.groupby('team').size(); keep = set(n[n >= (3 if lg == 'cbb' else 1)].index)
     v = E.vectors(r, lg, lam); pu = S['perUnit']; o = r.groupby('team').sum(numeric_only=True); d = r.groupby('opp').sum(numeric_only=True); info = r.drop_duplicates('team', keep='last').set_index('team'); teams = {}
     cb = dash('cbbd.json').get('teams') or {}; rk = dash(f'{lg}_ranks.json').get('teams') or {}
-    ids = [t for t in keep if (t in cb if lg == 'cbb' and cb else True)]
+    ids = [t for t in sorted(keep) if (t in cb if lg == 'cbb' and cb else True)]
     for t in ids:
         O, D, k, I = o.loc[t], d.loc[t], n[t], info.loc[t]; q = lambda x, a, b, s=100: s * x[a] / x[b] if x[b] else None; P = {x: pu[x] * v[t].get(x, 0) for x in pu}; poss = (O.poss + D.poss) / 2
         teams[t] = dict(abbr=I.team_abbreviation, name=I.team_display_name, short=I.team_short_display_name, color=I.team_color, alt=I.team_alternate_color, logo=I.team_logo, conf=(cb.get(t) or {}).get('conf'),
@@ -472,7 +497,7 @@ def nhl():
         teams[i] = dict(**{k: t[k] for k in ('abbr', 'name', 'short', 'color', 'alt', 'conf')}, logo=f"https://a.espncdn.com/i/teamlogos/nhl/500/{t['abbr'].lower()}.png",
             m={'xgf': x.get('xgf60'), 'hdf': x.get('hdf60'), 'fin': x['fin'] / gp, 'cf': x.get('cfPct5'), 'xga': x.get('xga60'), 'hda': x.get('hda60'), 'pp': x.get('ppxg60'), 'pk': x.get('pkxga60'), 'gsax': x['gsax'] / gp},
             u={'off': (x['xgf60'] - L['xgf60']) * .8 * .8, 'def': -(x['xga60'] - L['xga60']) * .8 * .8, 'pp': (x['ppxg60'] - L['ppxg60']) * 5 / 60 * .6, 'pk': -(x['pkxga60'] - L['pkxga60']) * 5 / 60 * .6, 'g': x['gsax'] / gp * .35})
-    gl = espn_results('nhl', dt.date(FALL, 10, 1))
+    gl = espn_results('nhl', dt.date(FALL, 9, 20), {k: g['d'] for k, g in G.items()})
     if gl: add_form(teams, gl)
     ga = collections.defaultdict(lambda: [0, 0, 0])
     for g in G.values():
@@ -531,11 +556,14 @@ def mlb():
             h9=rd(27 * sum(s[3][12] for s in R) / o, 1), l5=[[int(s[3][11]), s[2], s[0].replace('-', '')] for s in R[-5:]])
     use = players('mlb', teams); injuries('mlb', teams, use); coaches('mlb', teams, slate_ids('mlb')); finish('mlb', teams, max(g['d'] for g in gl))
 
-def espn_results(lg, start):
-    """Final scores kept in results_<lg>.json. One day per request: ESPN refuses date ranges (400) since late December 2026."""
-    p = os.path.join(OUT, f'results_{lg}.json'); C = jl(p, {}) or {}; d = max(start, TODAY - dt.timedelta(days=9)) if len(C) > 50 else start; fresh = 0
-    while d <= TODAY:
-        j = espn(f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/scoreboard?dates={d:%Y%m%d}&limit=500'); d += dt.timedelta(days=1)
+def espn_results(lg, start, known=None):
+    """Final scores kept in results_<lg>.json. One day per request: ESPN refuses date ranges (400) since late December 2026.
+    known: {game id: YYYYMMDD} from the box scores. Any day with a game we don't have is read again (Jan 1 2027: the season opened
+    Sep 29 and this started Oct 1, so 15 teams were a game or two short in their record)."""
+    p = os.path.join(OUT, f'results_{lg}.json'); C = jl(p, {}) or {}; first = max(start, TODAY - dt.timedelta(days=9)) if len(C) > 50 else start; fresh = 0
+    days = {first + dt.timedelta(days=k) for k in range((TODAY - first).days + 1)} | {dt.datetime.strptime(x, '%Y%m%d').date() for i, x in (known or {}).items() if i not in C}
+    for d in sorted(days):
+        j = espn(f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/scoreboard?dates={d:%Y%m%d}&limit=500')
         if ESPN_OK is False: break
         for ev in (j or {}).get('events', []):
             c = ev['competitions'][0]; st = ev['status']['type']; q = {x['homeAway']: x for x in c['competitors']}
@@ -552,7 +580,7 @@ def soccer(lg):
     ids = {r['hid'] for r in cur} | {r['aid'] for r in cur}; lgavg = np.mean([int(r['hg']) + int(r['ag']) for r in rows]) / 2; asa = (dash('asa_mls.json').get('teams') or {}) if lg == 'mls' else {}
     gp = collections.Counter([r['hid'] for r in cur] + [r['aid'] for r in cur]); ids = {i for i in ids if gp[i] >= 5}
     nm = {r['hid']: r['hname'] for r in cur}; teams = {}; gl = [dict(d=r['date'], h=r['hid'], a=r['aid'], hs=int(r['hg']), **{'as': int(r['ag'])}, n=r['neutral'] == '1') for r in cur]
-    T = {i: R['teams'][i] for i in ids if i in R['teams']}; ma, md = np.mean([t['att'] for t in T.values()]), np.mean([t['def'] for t in T.values()])
+    T = {i: R['teams'][i] for i in sorted(ids) if i in R['teams']}; ma, md = np.mean([t['att'] for t in T.values()]), np.mean([t['def'] for t in T.values()])
     for i, t in T.items():
         me = [(g['hs'], g['as']) if g['h'] == i else (g['as'], g['hs']) for g in gl if i in (g['h'], g['a'])]; f, a = [x[0] for x in me], [x[1] for x in me]; at, de = lgavg * math.exp(t['att'] - ma), lgavg * math.exp(-(t['def'] - md)); x = asa.get(i) or {}
         mm = {'att': at, 'dff': de, 'gf': np.mean(f), 'ga': np.mean(a), 'gf6': np.mean(f[-6:]), 'ga6': np.mean(a[-6:]), 'fts': 100 * np.mean([z == 0 for z in f]), 'cs': 100 * np.mean([z == 0 for z in a]), 'ppg': np.mean([3 if z > w else 1 if z == w else 0 for z, w in me])}
@@ -584,6 +612,7 @@ def slate():
         for g in b.get('games') or []:
             if l not in PATH: continue
             h, a = look(l, g['home']), look(l, g['away']); ids = [k for k, v in G.items() if k[0] == l and {v['h'], v['a']} == {h, a} and abs((dt.date.fromisoformat(v['t'][:10]) - dt.date.fromisoformat(g['date'])).days) <= 1]
+            if (l, g.get('id')) in G: ids = [(l, g['id'])]           # the game's own id first: the same two teams can meet on back-to-back days
             if not (h and a): log('slate: no match', l, g['away'], g['home']); continue
             e = G[ids[0]] if ids else G.setdefault((l, g.get('id') or f"{g['date']}-{a}-{h}"), dict(lg=l, id=g.get('id') or f"{g['date']}-{a}-{h}", t=g['date'], h=h, a=a, st='pre' if g['date'] >= str(TODAY) else 'post'))
             hp = g['win'] if look(l, g['pick']) == h else (100 - g['win'] - (g.get('draw') or 0)); sw = e['h'] != h
