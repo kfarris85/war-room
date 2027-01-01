@@ -2,12 +2,12 @@
 'use strict';
 const $=s=>document.querySelector(s), app=$('#app'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LG={nfl:['NFL','football/nfl'],cfb:['College football','football/college-football','&groups=80&limit=300'],nba:['NBA','basketball/nba'],cbb:['College basketball','basketball/mens-college-basketball','&groups=50&limit=400'],nhl:['NHL','hockey/nhl'],mlb:['MLB','baseball/mlb'],epl:['Premier League','soccer/eng.1'],mls:['MLS','soccer/usa.1'],ufc:['UFC'],pga:['PGA Tour']};
-/* Dec 31 2026 (the owner): Retro look (orange soda sticker album). Off until switched on, remembered on this device, and shared by the dashboard, War Room
+/* Dec 31 2026 (the owner): Retro look (black-border trading cards). Off until switched on, remembered on this device, and shared by the dashboard, War Room
    and Streak Board (same address, so the same 'mgc_retro' setting; `Retro` in each site's code, keep the three alike). Colors are under html.retro in the styles. */
 const Retro=(()=>{
   const K='mgc_retro', H=document.documentElement, tc=document.querySelector('meta[name="theme-color"]'), dark=tc&&tc.content; let mem=null;
   const on=()=>{ if(mem!==null) return mem; try{ return localStorage.getItem(K)==='1'; }catch(e){ return false; } }, label=()=>on()?'On':'Off';
-  function apply(){ const r=on()&&true; H.classList.toggle('retro',r); if(tc) tc.content=r?'#B53F0A':dark;
+  function apply(){ const r=on()&&true; H.classList.toggle('retro',r); if(tc) tc.content=r?'#211915':dark;
     if(r&&!document.getElementById('retroFont')){ const l=document.createElement('link'); l.id='retroFont'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=Caprasimo&display=swap'; document.head.appendChild(l); }
     document.querySelectorAll('[data-retro]').forEach(b=>{ b.setAttribute('aria-pressed',String(on())); const t=b.querySelector('.ms'); if(t) t.textContent=label(); }); }
   document.addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('[data-retro]'))) return; const v=!on(); try{ localStorage.setItem(K,v?'1':'0'); mem=null; }catch(_){ mem=v; } apply(); });

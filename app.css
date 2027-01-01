@@ -197,26 +197,32 @@ p.hurt.box{padding:12px 16px;margin:14px 0}
 .nws small{display:block;margin-top:5px;font-size:13px;color:var(--mute)}.nws a:hover b,.nws a:focus-visible b{text-decoration:underline}
 .two>.box{min-width:0}
 
-/* Dec 31 2026: Retro look (orange soda), shared switch with the dashboard and Streak Board */
-html.retro:root{--bg:#FFDDA6;--card:#FFF8EA;--ink:#3A1B0C;--mute:#74503A;--line:#E3BC85;--track:#F6DDB4;--press:#FFF1D2;--bad:#B01F2E;--ok:#0F6660;color-scheme:light;font-synthesis:none}
+/* Dec 31 2026: Retro look (black-border trading cards), shared switch with the dashboard and Streak Board */
+html.retro:root{--bg:#211915;--card:#0B0908;--ink:#F6EBCB;--mute:#CDBE9C;--line:#5A4A3B;--track:#2B221C;--press:#1B130E;--bad:#FF8F78;--ok:#6FD3B4;color-scheme:dark;font-synthesis:none}
 html.retro body{font-family:"Barlow Semi Condensed",Archivo,system-ui,sans-serif}
-html.retro :is(.top h1,.lgh h2,.say,.h3,.gt,.ghero h1,.doc h2,.side h2){font-family:Caprasimo,Georgia,serif;font-weight:400;letter-spacing:0}
-@media(max-width:699px){html.retro .side h2{font-size:5vw;text-wrap:initial}html.retro .side h2.lng{font-size:3.9vw}}   /* Caprasimo is wide: long team names have to fit half a phone */
-html.retro .top h1{color:#A83708}
-html.retro :is(.card,.box,.pp,.tape,.mg,.tr,.seg,.mt){box-shadow:0 2px 5px rgba(92,42,10,.22)}
-html.retro .card{border:4px solid #FFFFFF}
-html.retro :is(.day,.seg button)[aria-pressed=true]{background:#A83708;color:#FFFFFF}html.retro .day[aria-pressed=true] b{color:#FFFFFF}
-html.retro .chip[aria-pressed=true],html.retro .tabs [aria-selected=true]{color:#A83708;border-color:#A83708}
-html.retro .ghero{background:#0F6660;color:#FFFFFF}
+html.retro :is(.top h1,.lgh h2,.say,.h3,.gt,.ghero h1,.doc h2,.side h2){font-family:Caprasimo,Georgia,serif;font-weight:400;letter-spacing:0;text-transform:lowercase}
+html.retro :is(.top h1,.lgh h2,.say,.h3,.doc h2,.gt){color:#FFC93C}
+html.retro :is(.card,.box,.pp,.tape,.mg,.tr,.seg,.mt){border:2px solid #F6EBCB;border-radius:12px}
+html.retro .tape{border-collapse:separate;border-spacing:0}
+html.retro .grid{gap:14px}
+html.retro :is(.day,.seg button)[aria-pressed=true]{background:#FFC93C;color:#23170F}html.retro .day[aria-pressed=true] *{color:#23170F}
+html.retro .chip[aria-pressed=true],html.retro .tabs [aria-selected=true]{color:#FFC93C;border-color:#FFC93C}
 html.retro .tr text{font-family:"Barlow Semi Condensed",Archivo}
-/* the album: game cards tilt like stickers, and on Who's stronger the better rank gets the sticker while the other stays an empty slot */
-html.retro .grid{gap:16px}html.retro .grid>.card{border-width:5px;border-radius:6px;transform:rotate(-.35deg)}html.retro .grid>.card:nth-child(even){transform:rotate(.4deg)}html.retro .grid>.card:active{transform:scale(.99)}
-html.retro .unit>summary{grid-template-columns:64px minmax(0,1fr) 64px;padding:12px 0;min-height:82px}
-html.retro .unit .ttl{grid-area:1/2;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
-html.retro .unit .ttl b{font-size:17px;line-height:1.15;text-wrap:balance}html.retro .unit .ttl span{color:var(--mute)}
-html.retro .unit .tug{display:none}
-html.retro .unit .rk{grid-area:1/1;height:56px;display:grid;place-items:center;text-align:center;border:2px dashed #A9763F;font-size:17px;color:var(--ink)}
-html.retro .unit .rk.r{grid-area:1/3}
-html.retro .unit .rk.up{border:4px solid #FFFFFF;background:var(--a);color:var(--at,#FFFFFF);font:400 20px/1 Caprasimo,Georgia,serif;box-shadow:0 2px 5px rgba(92,42,10,.4);transform:rotate(-3deg)}
-html.retro .unit .rk.r.up{background:var(--h);color:var(--ht,#FFFFFF);transform:rotate(3deg)}
+/* the matchup: two cards side by side, each logo on a sunburst */
+html.retro .hero{gap:12px;padding:0 16px;max-width:1240px;margin:0 auto}
+html.retro .side{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;min-height:0;padding:9px;background:#0B0908;color:#F6EBCB;border:2px solid #F6EBCB;border-radius:12px}
+html.retro .side>div{order:-1}
+html.retro .side h2{font-size:clamp(19px,5.6vw,38px);line-height:1.05}html.retro .side h2.lng{font-size:clamp(14px,4.2vw,34px)}
+html.retro .side.A :is(h2,.score){color:var(--a)}html.retro .side.H :is(h2,.score){color:var(--h)}
+html.retro .side .plate{width:100%;height:clamp(92px,25vw,150px);border-radius:7px;background:repeating-conic-gradient(from 5deg at 50% 85%,#E9A91C 0 10deg,#FFC93C 10deg 20deg)}html.retro .side.H .plate{background:repeating-conic-gradient(from 5deg at 50% 85%,#1F8A84 0 10deg,#2BA59B 10deg 20deg)}
+html.retro .side .plate .logo{width:clamp(66px,18vw,112px);height:clamp(66px,18vw,112px);font-size:20px}
+html.retro .side .plate .fx.big{width:78px;height:78px}
+html.retro .side .score{font-family:Caprasimo,Georgia,serif;font-weight:400;font-size:clamp(40px,11vw,60px)}
+html.retro .vs{position:static;transform:none;grid-column:1/-1;max-width:none;padding:0;background:none;white-space:normal}
+html.retro .ghero{margin:0 16px;background:repeating-conic-gradient(from 5deg at 50% 85%,#1F8A84 0 10deg,#2BA59B 10deg 20deg);color:#FFFFFF;border:2px solid #F6EBCB;border-radius:12px}html.retro .ghero h1{text-shadow:0 2px 0 #0B3B38}html.retro .ghero>*{font-weight:700}
+/* Who's stronger: big ranks in team colors, the area and its bar between them */
+html.retro .unit>summary{grid-template-columns:62px minmax(0,1fr) 62px;gap:5px 10px}
+html.retro .unit .ttl{grid-area:1/2;flex-direction:column;align-items:center;gap:1px;text-align:center}html.retro .unit .ttl span{color:var(--mute);white-space:normal}
+html.retro .unit .tug{grid-area:2/2;height:12px;border-radius:0}html.retro .unit .tug i{border-radius:0}
+html.retro .unit .rk{grid-area:1/1/3/2;font:400 24px/1 Caprasimo,Georgia,serif;color:var(--a)}html.retro .unit .rk.r{grid-area:1/3/3/4;color:var(--h)}
 .awk+.awk{margin-top:10px}
