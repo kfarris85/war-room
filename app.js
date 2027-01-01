@@ -183,7 +183,7 @@ function schedule(){const day=S.day,ev=S.ev[day],ds=[...Array(9)].map((_,i)=>add
   else for(const l of L){if(cur!=='all'&&cur!==l)continue;let g=ev.filter(x=>x.lg===l);const big=g.length>16,o={in:0,pre:1,post:2};
     if(l==='ufc')g.sort((x,y)=>(y.st==='in')-(x.st==='in')||x.ord-y.ord);else g.sort((x,y)=>o[x.st]-o[y.st]||(big?strength(x)-strength(y):0)||(x.t<y.t?-1:1));const cap=cur==='all'?(big?6:99):(big?24:99),k=l+day,all=S.open[k]||g.length<=cap+2;
     body+=`<section><div class="lgh"><h2>${LG[l][0]}</h2><span class="mute">${l==='pga'?'':`${g.length} ${l==='ufc'?(g.length===1?'fight':'fights')+', '+esc(g[0].e.name):g.length===1?'game':'games'}`}${big?', best matchups first':''}</span></div><div class="grid">${(all?g:g.slice(0,cap)).map(cardOf).join('')}</div>${all?'':`<button class="more" data-more="${k}">Show all ${g.length} games</button>`}</section>`}
-  app.innerHTML=`<main class="wrap"><header class="top" id="wr-head">${EMBED?'<span style="flex:1"></span>':'<h1>War Room</h1>'}${NOODDS?'':`<button class="tbtn" data-go="${S.sheet?'#/':'#/sheet/'}${day}">${S.sheet?'Game cards':'Pick sheet'}</button>`}<button class="tbtn" data-go="#/how">How it works</button></header>
+  app.innerHTML=`<main class="wrap">${EMBED||SNAP?'':`<nav class="sites" aria-label="Sites"><a href="../dashboard/">Game Center</a><span aria-current="page">War Room</span>${NOODDS?'':'<a href="../streak-board/">Streak Board</a>'}</nav>`}<header class="top" id="wr-head">${EMBED?'<span style="flex:1"></span>':'<h1>War Room</h1>'}${NOODDS?'':`<button class="tbtn" data-go="${S.sheet?'#/':'#/sheet/'}${day}">${S.sheet?'Game cards':'Pick sheet'}</button>`}<button class="tbtn" data-go="#/how">How it works</button></header>
   <nav class="days" aria-label="Day">${ds.map(d=>`<button class="day" data-day="${d}" aria-pressed="${d===day}">${d===today()?'Today':fmtD(d,{weekday:'short'})}<b>${fmtD(d,{month:'short',day:'numeric'})}</b></button>`).join('')}</nav>
   <div class="bar"><div class="chips">${[['all','All',(ev||[]).length],...L.map(l=>[l,LG[l][0],cnt[l]])].map(([k,n,c])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}<i>${c||''}</i></button>`).join('')}</div></div>
   ${fresh(cur==='all'?L:[cur])}${body}${EMBED?'':`<button type="button" class="awk" data-retro="1" aria-pressed="${Retro.on()}"><span>Retro look</span><span class="ms">${Retro.label()}</span></button>`}${Awake.can?`<button type="button" class="awk" data-awake="1" aria-pressed="${Awake.on()}"><span>Keep screen on</span><span class="ms">${Awake.label()}</span></button>`:''}<p class="note" style="padding:20px 0 40px">${SNAP?`Preview built ${fmtD(SNAP.day,{month:'long',day:'numeric'})}. Live scores, logos and headshots show on the real site.`:missed()} Statistical info, not betting advice.</p></main>`;
@@ -293,6 +293,7 @@ function matchup(g,tab){S._pro=/nfl|nba|nhl|mlb/.test(g.lg);const A=team(g,'a'),
   const when=g.st==='pre'?`<b>${dayOf(g.t)===today()?'Today':fmtD(dayOf(g.t),{weekday:'short',month:'short',day:'numeric'})}</b>, ${clock(g.t)}${g.tv?', '+esc(g.tv):''}`:`${status(g)}`;
   const fx=[];if(!NOODDS&&g.sp!=null)fx.push(`Line <b>${g.sp===0?'Pick\u2019em':`${esc(g.sp<0?H.abbr:A.abbr)} \u2212${Math.abs(g.sp)}`}</b>`);if(!NOODDS&&g.tot)fx.push(`Total <b>${g.tot}</b>`);if(A.prob||H.prob)fx.push(`Starters <b>${esc(A.abbr)} ${esc(A.prob?surname(A.prob.n):'TBD')}, ${esc(H.abbr)} ${esc(H.prob?surname(H.prob.n):'TBD')}</b>`);const pb=pickBox(g,A,H);if(g.proj&&!pb&&!NOODDS)fx.push(`Your model <b>${esc(A.abbr)} ${g.proj[0]}, ${esc(H.abbr)} ${g.proj[1]}</b>`);if(g.ven)fx.push(esc(g.ven)+(g.city?', '+esc(g.city):''));if(g.neu)fx.push('Neutral site');const dx=dashX(g);if(dx.wx&&g.st!=='post')fx.push(`Weather <b>${esc(dx.wx)}</b>`);if(dx.cb&&g.st==='pre'&&!NOODDS)fx.push(`Coinbase <b>${esc(dx.cb)}</b>`);
   if(!SNAP)fx.push(`<a href="../dashboard/?lg=${g.lg}&amp;g=${esc(g.id)}&amp;d=${ymdL(g.t)}">Plays, props and model details</a>`);
+  if(!SNAP&&!NOODDS&&g.st!=='post'&&/^(nfl|cfb|nba|cbb|nhl|mlb)$/.test(g.lg))fx.push(`<a target="_top" href="../streak-board/?game=${g.lg}%7C${esc(g.id)}#board">Player streaks</a>`);
   const ap=g.p!=null?100-g.p-(g.dr||0)-1e-6:null,win=pb?pb:ap!=null&&!NOODDS?`<div><div class="win"><span>${esc(A.abbr)} ${Math.round(ap)}%</span><span class="sh" role="img" aria-label="Win chance"><i style="flex:${ap}"></i>${g.dr?`<i class="dr" style="flex:${g.dr}" data-tip="Draw ${Math.round(g.dr)}%"></i>`:''}<i style="flex:${g.p}"></i></span><span>${Math.round(g.p)}% ${esc(H.abbr)}</span></div><p class="note">${g.st==='pre'?'Win chance':'Pregame win chance'} from your dashboard${g.dr?`, draw ${Math.round(g.dr)}%`:''}</p></div>`:'<div></div>';
   const pane={edges:paneEdge,clash:paneClash,players:panePlayers,coaches:paneCoach,form:paneForm,news:paneNews}[tab](g,A,H,E);
   app.innerHTML=`<main class="mu" style="${pair(A,H)}"><div class="mbar" id="wr-head"><button class="back" data-back><svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 1 2 9l7 8"/></svg>${EMBED?'Back':DASH?'Dashboard':'All games'}</button><span class="mute">${LG[g.lg][0]}</span></div>
@@ -406,7 +407,7 @@ async function how(){let st=S.study;if(!st)try{st=S.study=SNAP?SNAP.study:await 
 let mem='';const here=()=>SNAP?mem:location.hash,nav=h=>{if(SNAP){mem=h;moved()}else location.hash=h};
 function route(){const p=here().replace(/^#\/?/,'').split('/');if(p[0]==='how')return{how:1};if(p[0]==='sheet')return{sheet:1,day:/^\d{4}-\d\d-\d\d$/.test(p[1])?p[1]:null};if(LG[p[0]]&&p[1])return{lg:p[0],id:p[1],tab:tabsOf(p[0]).some(t=>t[0]===p[2])?p[2]:tabsOf(p[0])[0][0]};return{day:/^\d{4}-\d\d-\d\d$/.test(p[0])?p[0]:null}}
 const findG=r=>Object.values(S.ev).flat().find(g=>g.lg===r.lg&&g.id===r.id);
-let tok=0;
+let tok=0,hop=0;   // hop: this game was opened from the list here, so Back is the browser's own Back
 async function render(){const r=route(),me=++tok;if(r.how)return how();
   if(r.id&&XL[r.lg]){let g=findG(r);if(!g){app.innerHTML='<main class="wrap"><div class="sk" style="margin-top:80px"></div></main>';const d=await xfind(r);if(d){await loadDay(d);S.day=d;g=findG(r)}}
     if(r.lg==='pga'&&g)await xfile('pgas','pga_stats.json',36e5).catch(()=>{});
@@ -419,7 +420,7 @@ async function render(){const r=route(),me=++tok;if(r.how)return how();
   S.sheet=!!r.sheet;S.day=r.day||S.day||(SNAP&&SNAP.open)||today();schedule();if(!S.ev[S.day])await loadDay(S.day);if(me!==tok)return;schedule();scrollTo(0,S.y);
   const L=[...new Set(S.ev[S.day].map(g=>g.lg))].filter(l=>!XL[l]&&stale(l));if(L.length||!S.X.inj||(!NOODDS&&!S.X.picks)){await Promise.allSettled([...L.map(league),injNow()]);S.pkq=1;applyPicks();if(me===tok){const y=scrollY;schedule();scrollTo(0,y)}}}
 function moved(){tipOff();const r=route();render().then(()=>{if(r.id||r.how)scrollTo(0,0)})}
-addEventListener('hashchange',moved);
+addEventListener('hashchange',()=>{const r=route();if(!r.id&&!r.how)hop=0;moved()});
 /* The dashboard's PC copy is a file, so the browser won't let it reach into this page (or this page into it). They trade short messages instead: it says which
    game was tapped, with the weather and price; this page says Back, which details link was tapped, and where it is. PX stays empty on the live site and with older PC copies. */
 let PX=null;const toDash=m=>{try{parent.postMessage(m,'*')}catch(e){}};
@@ -429,8 +430,8 @@ if(EMBED&&parent!==window){
   document.addEventListener('click',e=>{const a=PX&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const u=new URL(a.href);if(u.origin!==location.origin||!/^\/dashboard\/?/.test(u.pathname))return;e.preventDefault();toDash({mgc:'open',lg:u.searchParams.get('lg'),g:u.searchParams.get('g'),d:u.searchParams.get('d')})},true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-gpick],[data-fall]');if(!b||b===document.documentElement)return;const d=b.dataset;
-  if(d.go){if(!route().id)S.y=scrollY;nav(d.go)}
-  else if('back'in d){const r=route();if(PX&&PX.x&&r.id&&PX.x.lg===r.lg&&String(PX.x.id)===r.id){toDash({mgc:'back'});return}if(DASH&&!EMBED){history.length>1?history.back():location.assign('../dashboard/');return}nav(homeH())}
+  if(d.go){const r0=route(),r1=/^#\/(how$|[a-z]+\/\w+$)/.test(d.go)&&!/^#\/sheet/.test(d.go);if(!r0.id&&!r0.how){S.y=scrollY;hop=r1&&!SNAP?1:0}nav(d.go)}
+  else if('back'in d){const r=route();if(PX&&PX.x&&r.id&&PX.x.lg===r.lg&&String(PX.x.id)===r.id){toDash({mgc:'back'});return}if(DASH&&!EMBED){history.length>1?history.back():location.assign('../dashboard/');return}if(hop){hop=0;history.back();return}nav(homeH())}
   else if(d.day){S.y=0;S.day=d.day;here()===homeH()?render():nav(homeH())}
   else if(d.lg){S.lg=d.lg;ls.set('mr_lg',d.lg);schedule()}
   else if(d.more){S.open[d.more]=1;const y=scrollY;schedule();scrollTo(0,y)}
