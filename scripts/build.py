@@ -35,19 +35,22 @@ def clean(o):
     if isinstance(o, np.generic): o = o.item()
     return None if isinstance(o, float) and not math.isfinite(o) else o
 
-ESPN_OK = None
+ESPN_FAILS = collections.Counter()                                # host -> failed requests in a row
+def espn_down(url): return ESPN_FAILS[url.split('/')[2]] >= 3
 def espn(url, tries=2):
-    """None when ESPN can't be reached (one failed first call switches ESPN off for the run)."""
-    global ESPN_OK
-    if ESPN_OK is False: return None
+    """None when the request fails. Three failures in a row switch that one ESPN address off for the run; the others carry on
+    (Jan 1 2027: one failed coach lookup used to stop every later request, NHL results included)."""
+    url = url.replace('http://', 'https://'); host = url.split('/')[2]
+    if espn_down(url): return None
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url.replace('http://', 'https://'), headers={'User-Agent': 'Mozilla/5.0 (war-room)'}), timeout=25) as r: d = json.loads(r.read()); ESPN_OK = True; return d
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (war-room)'}), timeout=25) as r: d = json.loads(r.read()); ESPN_FAILS[host] = 0; return d
         except urllib.error.HTTPError as e:
-            if e.code == 404: ESPN_OK = True; return None
+            if e.code == 404: ESPN_FAILS[host] = 0; return None
             time.sleep(1 + 2 * i)
         except Exception: time.sleep(1 + 2 * i)
-    if ESPN_OK is None: ESPN_OK = False; log('ESPN unreachable: keeping previous coaches, colors and NHL results')
+    ESPN_FAILS[host] += 1
+    if ESPN_FAILS[host] == 3: log(f'{host} unreachable: keeping what was saved from it')
     return None
 
 def download(url, name):
@@ -264,19 +267,11 @@ def vs_position(lg, teams, G, pos2):
         VN[lg][f'{b}.{c}'] = len(L)
         for k, (_, i) in enumerate(sorted(L), 1): teams[i].setdefault('vsp', {})[f'{b}.{c}'] = k
 
-def traded(lg, last, names):
-    """{player id: new team id}. last: {player id: (YYYYMMDD, team id, position)} from his newest box score. Jan 1 2027: box scores keep a man on his
-    old team until he plays for the new one. The injury list knows first: its only entry for that name is on another team and newer than his
-    last game. Football needs the same position too (two Justin Jeffersons). Same rule as the Streak Board and the dashboard's fantasy file."""
-    feed, box, out = {}, {}, {}
-    for v in ((dash('injuries.json').get(lg) or {}).get('players') or {}).values(): feed.setdefault(v.get('name'), []).append(v)
-    for p in last: box.setdefault(names.get(p), []).append(p)
-    for n, f in feed.items():
-        q = box.get(n) or []
-        if len(f) != 1 or len(q) != 1: continue
-        v, (d, t, pos) = f[0], last[q[0]]; played = dt.datetime.strptime(d, '%Y%m%d').replace(hour=12, tzinfo=dt.timezone.utc).timestamp()
-        if v.get('teamId') and str(v['teamId']) != t and (v.get('since') or 0) > played and (lg not in ('nfl', 'cfb') or bucket(lg, v.get('pos')) == bucket(lg, pos)): out[q[0]] = str(v['teamId'])
-    return out
+def traded(lg, last):
+    """{player id: new team id} from the dashboard's moved.json (its scripts/rosters.py compares ESPN's rosters with the box scores).
+    last: {player id: (day, team id, position)}. An entry counts only while his newest box score is still the old team's."""
+    M = (dash('moved.json').get(lg) or {}).get('players') or {}
+    return {p: m['to'] for p, m in M.items() if p in last and last[p][1] == m['from']}
 
 def players(lg, teams):
     """Top players from the dashboard's box-score cache: season average, last-5 line, and who they line up against."""
@@ -284,7 +279,7 @@ def players(lg, teams):
     for gid, g in sorted(G.items(), key=lambda kv: kv[1]['d']):
         for tid, t in g['t'].items():
             for r in t['p']: by.setdefault(tid, {}).setdefault(r[0], []).append((g['d'], r)); last[r[0]] = (g['d'], tid, r[1] or pos2.get(r[0]) or '')
-    now = {p: x[1] for p, x in last.items()}; mv = traded(lg, last, names); now.update(mv)
+    now = {p: x[1] for p, x in last.items()}; mv = traded(lg, last); now.update(mv)
     for p, tid in mv.items(): log(f'{lg} moved: {names[p]} {last[p][1]} -> {tid}')
     gp = collections.Counter(t for g in G.values() for t in g['t'])
     av = lambda rows, i: sum(float(r[i] or 0) for _, r in rows) / len(rows)
@@ -358,8 +353,8 @@ def coaches(lg, teams, want):
     cache = jl(os.path.join(OUT, 'coaches.json'), {}) or {}; c = cache.setdefault(lg, {}); n = 0; stale = str(TODAY - dt.timedelta(days=6))
     for i in [x for x in teams if x in want] + [x for x in teams if x not in want]:
         if (c.get(i) or {}).get('at', '') >= stale or n >= 130: continue
-        L = espn(f'https://sports.core.api.espn.com/v2/sports/{CORE[lg]}/seasons/{CSEASON[lg]}/teams/{i}/coaches?lang=en&region=us')
-        if ESPN_OK is False: break
+        u = f'https://sports.core.api.espn.com/v2/sports/{CORE[lg]}/seasons/{CSEASON[lg]}/teams/{i}/coaches?lang=en&region=us'; L = espn(u)
+        if espn_down(u): break
         n += 1; it = (L or {}).get('items') or []
         if not it: continue
         cid = it[0]['$ref'].split('/coaches/')[1].split('?')[0]; d = espn(f'https://sports.core.api.espn.com/v2/sports/{CORE[lg]}/coaches/{cid}?lang=en&region=us') or {}; R = {}
@@ -563,8 +558,8 @@ def espn_results(lg, start, known=None):
     p = os.path.join(OUT, f'results_{lg}.json'); C = jl(p, {}) or {}; first = max(start, TODAY - dt.timedelta(days=9)) if len(C) > 50 else start; fresh = 0
     days = {first + dt.timedelta(days=k) for k in range((TODAY - first).days + 1)} | {dt.datetime.strptime(x, '%Y%m%d').date() for i, x in (known or {}).items() if i not in C}
     for d in sorted(days):
-        j = espn(f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/scoreboard?dates={d:%Y%m%d}&limit=500')
-        if ESPN_OK is False: break
+        u = f'https://site.api.espn.com/apis/site/v2/sports/{PATH[lg]}/scoreboard?dates={d:%Y%m%d}&limit=500'; j = espn(u)
+        if espn_down(u): break
         for ev in (j or {}).get('events', []):
             c = ev['competitions'][0]; st = ev['status']['type']; q = {x['homeAway']: x for x in c['competitors']}
             if not st.get('completed') or (ev.get('season') or {}).get('type') not in (2, 3): continue
