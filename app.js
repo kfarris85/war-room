@@ -286,7 +286,7 @@ function paneNewsX(p,ids,names,own,rest){const o=news(p),w=nwait([o]);if(w)retur
   return`${M.length?`<h3 class="h3" style="margin-top:0">${own}</h3><div class="box">${nws(M)}</div>`:''}${X.length?`<h3 class="h3"${M.length?'':' style="margin-top:0"'}>${rest}</h3><div class="box">${nws(X)}</div>`:''}${M.length||X.length?'<p class="note" style="margin-top:12px">Headlines from ESPN, newest first. Stories open on ESPN.</p>':'<p class="note">No recent stories on ESPN.</p>'}`}
 const TABS=[['edges','Who\u2019s stronger'],['clash','Head to head'],['news','News'],['players','Players'],['coaches','Coaches'],['form','Form']];
 /* weather and the Coinbase price come along when the game is opened from the dashboard, the only place that has them; good for 30 minutes */
-const dashX=g=>{try{const x=JSON.parse(ls.get('mgc_wrx')||'null');return x&&x.lg===g.lg&&String(x.id)===String(g.id)&&Date.now()-x.at<18e5?x:{}}catch(e){return{}}};
+const dashX=g=>{if(PX&&PX.x)return PX.x.lg===g.lg&&String(PX.x.id)===String(g.id)&&Date.now()-PX.x.at<18e5?PX.x:{};try{const x=JSON.parse(ls.get('mgc_wrx')||'null');return x&&x.lg===g.lg&&String(x.id)===String(g.id)&&Date.now()-x.at<18e5?x:{}}catch(e){return{}}};
 const ymdL=t=>{if(t.length<11)return t.replace(/-/g,'');const d=new Date(t);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
 function matchup(g,tab){S._pro=/nfl|nba|nhl|mlb/.test(g.lg);const A=team(g,'a'),H=team(g,'h'),E=edges(g),sc=g.st!=='pre'&&g.a.sc!=null,nm=t=>t.short;
   const side=(t,c)=>`<div class="side ${c}"><span class="plate">${logo(t)}</span><div><h2${Math.max(...nm(t).split(/[ -]/).map(x=>x.length))>9?' class="lng"':''}>${t.rank?t.rank+' ':''}${esc(nm(t))}</h2><p>${esc(t.rec)}${srank(t)}</p></div>${sc?`<span class="score">${t.sc}</span>`:''}</div>`;
@@ -420,9 +420,17 @@ async function render(){const r=route(),me=++tok;if(r.how)return how();
   const L=[...new Set(S.ev[S.day].map(g=>g.lg))].filter(l=>!XL[l]&&stale(l));if(L.length||!S.X.inj||(!NOODDS&&!S.X.picks)){await Promise.allSettled([...L.map(league),injNow()]);S.pkq=1;applyPicks();if(me===tok){const y=scrollY;schedule();scrollTo(0,y)}}}
 function moved(){tipOff();const r=route();render().then(()=>{if(r.id||r.how)scrollTo(0,0)})}
 addEventListener('hashchange',moved);
+/* The dashboard's PC copy is a file, so the browser won't let it reach into this page (or this page into it). They trade short messages instead: it says which
+   game was tapped, with the weather and price; this page says Back, which details link was tapped, and where it is. PX stays empty on the live site and with older PC copies. */
+let PX=null;const toDash=m=>{try{parent.postMessage(m,'*')}catch(e){}};
+if(EMBED&&parent!==window){
+  addEventListener('message',e=>{const m=e.data;if(e.source!==parent||!m||m.mgc!=='hi')return;PX={x:m.x&&typeof m.x==='object'?m.x:null};toDash({mgc:'at',h:location.hash});const r=route(),g=r.id&&PX.x&&!XL[r.lg]&&document.querySelector('.facts')&&findG(r);if(g){matchup(g,r.tab);extra(g)}});
+  addEventListener('hashchange',()=>{if(PX)toDash({mgc:'at',h:location.hash})});
+  document.addEventListener('click',e=>{const a=PX&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const u=new URL(a.href);if(u.origin!==location.origin||!/^\/dashboard\/?/.test(u.pathname))return;e.preventDefault();toDash({mgc:'open',lg:u.searchParams.get('lg'),g:u.searchParams.get('g'),d:u.searchParams.get('d')})},true);
+}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-back],[data-day],[data-lg],[data-more],[data-tab],[data-ball],[data-gpick],[data-fall]');if(!b||b===document.documentElement)return;const d=b.dataset;
   if(d.go){if(!route().id)S.y=scrollY;nav(d.go)}
-  else if('back'in d){if(DASH&&!EMBED){history.length>1?history.back():location.assign('../dashboard/');return}nav(homeH())}
+  else if('back'in d){const r=route();if(PX&&PX.x&&r.id&&PX.x.lg===r.lg&&String(PX.x.id)===r.id){toDash({mgc:'back'});return}if(DASH&&!EMBED){history.length>1?history.back():location.assign('../dashboard/');return}nav(homeH())}
   else if(d.day){S.y=0;S.day=d.day;here()===homeH()?render():nav(homeH())}
   else if(d.lg){S.lg=d.lg;ls.set('mr_lg',d.lg);schedule()}
   else if(d.more){S.open[d.more]=1;const y=scrollY;schedule();scrollTo(0,y)}
