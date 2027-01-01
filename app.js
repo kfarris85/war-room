@@ -38,7 +38,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const S={DT:{},X:{},day:null,lg:ls.get('mr_lg')||'all',D:{},ev:{},slate:null,open:{},sum:{},miss:{},got:{},y:0};
 const DASH=/[?&]from=dash\b/.test(location.search), EMBED=/[?&]embed=1\b/.test(location.search);  // embed: shown inside the dashboard, which brings its own header  // opened from a game card on the dashboard: Back goes there
 const NOODDS=ls.get('mgc_noodds')==='1';            // the dashboard's "no odds" switch also hides them here
-const get=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const get=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(r.status);const j=await r.json(),m=/max-age=(\d+)/.exec(r.headers.get('cache-control')||'');if(m&&j&&u.startsWith(API))Object.defineProperty(j,'nextAt',{value:Date.now()+ +m[1]*1000+600});return j}finally{clearTimeout(t)}};
 const ET=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(d), dayOf=t=>t.length<11?t:ET(new Date(t)), today=()=>SNAP?SNAP.day:ET(new Date());
 const addDay=(d,n)=>{const x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const fmtD=(d,o)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',...o}), clock=t=>t.length<11?'Time TBD':new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
@@ -65,16 +65,18 @@ function norm(l,e){const c=e.competitions[0],st=(c.status||e.status),ty=st.type|
 const get2=async u=>{try{return await get(u)}catch(e){if(e.name==='AbortError')throw e;await new Promise(r=>setTimeout(r,1200));return get(u)}};
 /* a stalled signal shouldn't leave the page empty: after 4 s the saved schedule goes up, and the live scores replace it when they land */
 async function board(l,day){const k=l+day,had=S.got[k];delete S.got[k];if(had&&Date.now()-had.at<15000)return had.j;
-  let late=false;const live=get2(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));live.then(j=>{if(late){S.got[k]={j,at:Date.now()};last=0}},()=>{});
+  let late=false;const live=get2(API+LG[l][1]+'/scoreboard?dates='+day.replace(/-/g,'')+(LG[l][2]||''));live.then(j=>{if(late){S.got[k]={j,at:Date.now()};NX[k]=0}},()=>{});
   return Promise.race([live,new Promise((_,no)=>setTimeout(()=>{late=true;no(Error('slow'))},4000))])}
-async function loadDay(day){const sl=(await slate()).games, out=[], miss=[];
-  const xs=SNAP?[]:Object.keys(XL).map(async l=>{try{out.push(...await(l==='ufc'?ufcDay:pgaDay)(day))}catch(e){const had=(S.ev[day]||[]).filter(x=>x.lg===l);out.push(...had)}});
-  await Promise.all([...xs,...ESPNL.map(async l=>{let g=null;const back=sl.filter(x=>x.lg===l&&dayOf(x.t)===day);
-    if(!SNAP)try{const j=await board(l,day);g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){miss.push(l);const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
+/* only: the leagues to ask about (the ones with a game on); the rest keep what they have */
+const NX={},OK={};
+async function loadDay(day,only){const sl=(await slate()).games, out=[], miss=[],t0=Date.now();only=S.ev[day]&&only;
+  const xs=SNAP?[]:Object.keys(XL).map(async l=>{if(only&&!only.has(l)){out.push(...(S.ev[day]||[]).filter(x=>x.lg===l));return}try{out.push(...await(l==='ufc'?ufcDay:pgaDay)(day))}catch(e){const had=(S.ev[day]||[]).filter(x=>x.lg===l);out.push(...had)}});
+  await Promise.all([...xs,...ESPNL.map(async l=>{const k=l+day;if(only&&!only.has(l)){if((S.miss[day]||[]).includes(l))miss.push(l);out.push(...(S.ev[day]||[]).filter(x=>x.lg===l));return}let g=null;const back=sl.filter(x=>x.lg===l&&dayOf(x.t)===day);
+    if(!SNAP)try{const j=await board(l,day),now=Date.now();NX[k]=now+Math.max(3000,Math.min(15000,(j.nextAt||now+12000)-now));g=(j.events||[]).filter(e=>ET(new Date(e.date))===day).map(e=>norm(l,e))}catch(e){miss.push(l);NX[k]=Date.now()+8000;const had=(S.ev[day]||[]).filter(x=>x.lg===l);if(had.length)g=had}
     if(!g)g=back.map(x=>({lg:l,id:x.id,t:x.t,st:x.st,det:'',h:{id:x.h,sc:x.hs??null},a:{id:x.a,sc:x.as??null},sp:x.sp,tot:x.tot,neu:!!x.neu}));
     for(const x of g){const m=sl.find(y=>y.lg===l&&(y.id===x.id||(dayOf(y.t)===day&&[y.h,y.a].sort().join()===[x.h.id,x.a.id].sort().join())));if(m){const f=m.h!==x.h.id;if(m.p!=null){x.p=f?100-m.p-(m.dr||0):m.p;x.dr=m.dr}if(m.proj)x.proj=f?[...m.proj].reverse():m.proj;x.sp??=m.sp==null?null:f?-m.sp:m.sp;x.tot??=m.tot}}
     out.push(...g)})]);
-  S.ev[day]=out;S.miss[day]=miss;return out}
+  if((OK[day]||0)>t0)return S.ev[day];OK[day]=t0;S.ev[day]=out;S.miss[day]=miss;return out}
 const team=(g,w)=>{const t=(S.D[g.lg]&&S.D[g.lg].teams[g[w].id])||{},e=g[w];return{...t,...Object.fromEntries(Object.entries(e).filter(([,v])=>v!=null)),rec:e.rec||(t.form&&t.form.rec.all)||t.rec||'',color:e.color||t.color,alt:e.alt||t.alt,short:t.short||e.short||e.abbr||'TBD',name:t.name||e.name||'TBD',abbr:e.abbr||t.abbr||'TBD',has:!!t.m}};
 
 /* ---------- color: keep both teams readable on this surface and clearly different from each other */
@@ -385,7 +387,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.
 /* one tooltip for hover, tap and keyboard focus */
 const tip=$('#tip');function tipOn(el){tip.textContent=el.dataset.tip;tip.hidden=false;const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-8<4?r.bottom+8:r.top-h-8)+'px'}function tipOff(){tip.hidden=true}
 for(const v of['pointerover','focusin','click'])document.addEventListener(v,e=>{const t=e.target.closest&&e.target.closest('[data-tip]');t?tipOn(t):tipOff()});addEventListener('scroll',tipOff,{passive:true});
-/* live scores: every 30 s while something is on, every 5 min otherwise */
-let last=Date.now();addEventListener('online',()=>{last=0});setInterval(async()=>{if(SNAP||document.hidden)return;const ev=S.ev[S.day]||[],liv=ev.some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(new Date(g.t)-Date.now())<9e5));if(Date.now()-last<((S.miss[S.day]||[]).length?1e4:liv?3e4:3e5))return;last=Date.now();await loadDay(S.day);await Promise.allSettled([...new Set(ev.map(g=>g.lg))].filter(l=>!XL[l]&&stale(l)).map(league).concat(injNow()));const r=route();if(r.how)return;const op=[...document.querySelectorAll('.unit')].map(x=>x.open),y=scrollY;if(r.id){const g=findG(r);if(g&&!(g.lg==='pga'&&r.tab==='h2h'&&document.activeElement&&document.activeElement.tagName==='SELECT')){page(g,r.tab);document.querySelectorAll('.unit').forEach((x,i)=>x.open=op[i])}}else schedule();scrollTo(0,y)},5000);
+/* live scores: a league with a game on is asked again as soon as ESPN has a new copy (every 10 s), everything every 5 min. The page is drawn again only when something changed. */
+let last=Date.now(),beat=0,press=0;addEventListener('pointerdown',()=>{press=Date.now()},true);for(const k of['pointerup','pointercancel'])addEventListener(k,()=>setTimeout(()=>{press=0},60),true);
+const sig=()=>JSON.stringify([[...(S.ev[S.day]||[])].sort((a,b)=>(a.lg+a.id)<(b.lg+b.id)?-1:1),S.miss[S.day],S.DT,(S.X.inj||{}).at]);
+async function tick(){if(SNAP||document.hidden||(beat&&Date.now()-beat<2e4))return;const day=S.day,ev=S.ev[day];if(!ev)return;const now=Date.now(),
+  all=now-last>=3e5,hot=new Set(ev.filter(g=>g.st==='in'||(g.st==='pre'&&Math.abs(new Date(g.t)-now)<9e5)).map(g=>g.lg).concat(S.miss[day]||[])),due=new Set([...hot].filter(l=>now>=(NX[l+day]||last+3e4)));
+  if(!all&&!due.size)return;const me=beat=now,was=sig();try{for(const l of due)if(XL[l])NX[l+day]=now+3e4;if(all)last=now;await loadDay(day,all?null:due);
+    await Promise.allSettled([...new Set(ev.map(g=>g.lg))].filter(l=>!XL[l]&&stale(l)).map(league).concat(injNow()))}finally{if(beat===me)beat=0}
+  if(day!==S.day||sig()===was)return;redraw()}
+function redraw(){if(Date.now()-press<3000){setTimeout(redraw,200);return}const r=route();if(r.how)return;const op=[...document.querySelectorAll('.unit')].map(x=>x.open),y=scrollY;if(r.id){const g=findG(r);if(g&&!(g.lg==='pga'&&r.tab==='h2h'&&document.activeElement&&document.activeElement.tagName==='SELECT')){page(g,r.tab);document.querySelectorAll('.unit').forEach((x,i)=>x.open=op[i])}}else schedule();scrollTo(0,y)}
+setInterval(tick,500);
+const wake=()=>{if(document.hidden)return;if(beat&&Date.now()-beat>3000)beat=0;tick()};document.addEventListener('visibilitychange',wake);addEventListener('pageshow',wake);addEventListener('online',()=>{for(const k in NX)NX[k]=0;wake()});
 if(!SNAP&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
