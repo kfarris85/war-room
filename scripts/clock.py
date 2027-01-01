@@ -23,6 +23,14 @@ def ran_since(t):
     r = subprocess.run(['gh', 'api', f'repos/{REPO}/actions/workflows/site.yml/runs?created=>={t:%Y-%m-%dT%H:%M:%SZ}&per_page=1', '-q', '.total_count'], capture_output=True, text=True)
     return r.returncode != 0 or r.stdout.strip() != '0'
 
+done = set()
+def after_runs():
+    """Jan 1 2027: GitHub never starts "Email alerts" for a run the Clock started, so a failed build sent no email. See notify.sweep."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import notify
+        notify.sweep(done)
+    except Exception as e: print('follow-up failed:', repr(e)[:300], flush=True)
+
 if __name__ == '__main__':
     begin = utc(); seen = begin.replace(second=0, microsecond=0) - dt.timedelta(minutes=20); ok = True   # look back 20 min for one missed at the hand-off
     while utc() - begin < dt.timedelta(minutes=MINUTES):
@@ -31,6 +39,7 @@ if __name__ == '__main__':
             seen += dt.timedelta(minutes=1)
             if (seen.hour, seen.minute) in TIMES: due = seen
         if due and not (due < now and ran_since(due)): ok = start('site.yml') and ok
+        after_runs()
         time.sleep(60 - utc().second)
     ok = start('clock.yml') and ok
     sys.exit(0 if ok else 1)

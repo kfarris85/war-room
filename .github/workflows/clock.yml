@@ -7,6 +7,7 @@ on:
 permissions:
   actions: write
   contents: read
+  issues: write   # failure emails (scripts/notify.py)
 concurrency:
   group: ${{ github.event_name == 'schedule' && format('clock-check-{0}', github.run_id) || 'clock' }}
   cancel-in-progress: false
