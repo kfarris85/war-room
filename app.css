@@ -208,4 +208,14 @@ html.retro :is(.day,.seg button)[aria-pressed=true]{background:#A83708;color:#FF
 html.retro .chip[aria-pressed=true],html.retro .tabs [aria-selected=true]{color:#A83708;border-color:#A83708}
 html.retro .ghero{background:#0F6660;color:#FFFFFF}
 html.retro .tr text{font-family:"Barlow Semi Condensed",Archivo}
+/* the album: game cards tilt like stickers, and on Who's stronger the better rank gets the sticker while the other stays an empty slot */
+html.retro .grid{gap:16px}html.retro .grid>.card{border-width:5px;border-radius:6px;transform:rotate(-.35deg)}html.retro .grid>.card:nth-child(even){transform:rotate(.4deg)}html.retro .grid>.card:active{transform:scale(.99)}
+html.retro .unit>summary{grid-template-columns:64px minmax(0,1fr) 64px;padding:12px 0;min-height:82px}
+html.retro .unit .ttl{grid-area:1/2;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+html.retro .unit .ttl b{font-size:17px;line-height:1.15;text-wrap:balance}html.retro .unit .ttl span{color:var(--mute)}
+html.retro .unit .tug{display:none}
+html.retro .unit .rk{grid-area:1/1;height:56px;display:grid;place-items:center;text-align:center;border:2px dashed #A9763F;font-size:17px;color:var(--ink)}
+html.retro .unit .rk.r{grid-area:1/3}
+html.retro .unit .rk.up{border:4px solid #FFFFFF;background:var(--a);color:var(--at,#FFFFFF);font:400 20px/1 Caprasimo,Georgia,serif;box-shadow:0 2px 5px rgba(92,42,10,.4);transform:rotate(-3deg)}
+html.retro .unit .rk.r.up{background:var(--h);color:var(--ht,#FFFFFF);transform:rotate(3deg)}
 .awk+.awk{margin-top:10px}
